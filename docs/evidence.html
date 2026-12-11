@@ -16,10 +16,170 @@
 <meta name="twitter:description" content="Sanitized public evidence for Winnow&#x27;s reproducible café-to-vault story.">
 <meta name="twitter:image" content="https://winnowwallet.com/og.png">
 <link rel="stylesheet" href="site.css">
-</head>
-<body>
-<a class="skip-link" href="#main">Skip to content</a>
-<header class="topbar"><div class="bar"><a class="mark" href="/" aria-label="Winnow home">winnow</a><nav class="links" aria-label="Main"><a href="/architecture">How it works</a><a href="/vaults">Multisig</a><a href="https://github.com/winnowwallet/winnow-lean">GitHub ↗</a></nav></div></header>
+<style>@font-face{font-family:Degular;src:url('assets/fonts/Degular-Regular.woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Degular;src:url('assets/fonts/Degular-Medium.woff2');font-weight:500;font-display:swap}
+:root{--paper:#f5f5f3;--paper-2:#e9e9e5;--ink:#191b1e;--ink-2:#63666b;--seed:#9b4e00;--rule:#191b1e26;--rule-2:#191b1e26;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body.subpage{background:#f5f5f3;color:#191b1e;font-family:Degular,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.subpage main{max-width:1440px;margin:auto;padding:65px 5.5vw 90px;font-size:20px;line-height:1.55;overflow-wrap:anywhere}
+.subpage main a{color:#9b4e00;text-underline-offset:4px}.subpage main p{max-width:78ch}.subpage main pre{overflow:auto}
+.subpage main h1,.subpage main h2,.subpage main h3,.boundary figcaption strong{font-family:Degular,Arial,sans-serif;font-weight:400;letter-spacing:-.035em}
+.subpage main h1{font-size:clamp(48px,7.5vw,104px);line-height:1;margin:25px 0 36px}.subpage main h1 em,.subpage main h2 em{font-style:normal;color:#63666b}
+.subpage main h2{font-size:clamp(32px,4.2vw,58px);line-height:1.06}.subpage main h3{font-size:28px}
+.subpage .research-intro{padding:0 0 50px}.subpage .intro-lead{font-size:clamp(23px,2.5vw,31px);line-height:1.35}.subpage .intro-context p{font-size:20px}
+.subpage .research-project{padding-block:65px}.subpage .project-body{max-width:850px}.subpage .project-question{font-size:24px;line-height:1.4}
+.subpage .research-index a{font-size:18px}.subpage .research-evidence{border-left:2px solid #f7931a;background:#e9e9e5;padding:26px 30px}.subpage .research-evidence p{font-size:18px;line-height:1.5}
+.subpage .boundary{border-radius:20px;background:#080808;color:#f5f5f3}.subpage .boundary-stack li{background:transparent;border-color:#ffffff33}.subpage .boundary-stack p,.subpage .boundary .figure-note{font-size:17px;color:#c8c8c5}.subpage .boundary .layer-tag,.subpage .boundary .kernel,.subpage .boundary a,.subpage .boundary .eyebrow{color:#ffb454}.subpage .boundary-stack strong{font-size:23px;font-weight:400}
+.reading-page main{max-width:1100px}.reading-page main section{padding-block:28px;border-top:1px solid #191b1e26}.reading-page table{font-size:17px}.reading-page .archive-note{background:#e9e9e5;padding:20px 25px;border-radius:12px}
+@media(max-width:700px){.subpage main{padding:30px 6vw 60px;font-size:19px}.subpage .research-project{padding-block:40px}.subpage .intro-context p{font-size:19px}.subpage .research-evidence{padding:20px}.subpage .project-question{font-size:21px}.subpage .research-index{gap:8px 24px}.subpage .research-index a{font-size:17px}.subpage .boundary{margin-inline:0;padding:22px}}
+
+/* Shared, locally hosted navigation. */
+/* Keyboard access stays above the header, clear of the identity at every width. */
+.skip{position:fixed;left:50%;top:12px;transform:translate(-50%,-200%);z-index:200;max-width:calc(100% - 32px);padding:12px 18px;background:#191b1e;color:#fff;text-align:center;text-decoration:none;border-radius:6px;font:16px/1.3 Degular,Arial,sans-serif}
+.skip:focus{top:12px;transform:translateX(-50%);outline:2px solid #f7931a;outline-offset:4px}
+.global-header{position:relative;z-index:100;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 5.5vw;color:#191b1e;font:18px/1.2 Degular,Arial,sans-serif;border:0;background:transparent}
+.global-header .brand img{display:block;width:140px;height:35px}
+.global-header a{color:inherit;text-decoration:none}
+.global-header .nav-main{display:flex;align-items:center;gap:24px;margin:0;white-space:nowrap}
+.global-header .download-link{border:1px solid #191b1e33;border-radius:30px;padding:12px 20px;white-space:nowrap}
+.global-header .site-menu{display:block;position:relative;padding:0;margin:0;border:0;background:transparent}
+.site-menu summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;font:inherit;border:0;background:transparent;color:inherit}
+.site-menu summary::-webkit-details-marker{display:none}
+.site-menu summary:after{content:'+';font:22px/1 Arial;transition:transform .25s}
+.site-menu[open] summary:after{transform:rotate(45deg)}
+.site-menu .menu-panel{position:absolute;right:-30px;top:52px;width:300px;max-height:calc(100svh - 140px);overflow:auto;padding:14px;background:#fafaf7;border:1px solid #191b1e20;border-radius:18px;box-shadow:0 22px 70px #191b1e20;display:grid;gap:0;color:#191b1e}
+.menu-panel a{padding:12px 10px;border-radius:8px;display:flex;justify-content:space-between;font-size:20px}
+.menu-panel a:hover,.menu-panel a:focus-visible{background:#f7eadb;color:#9b4e00}
+.menu-panel a:after{content:'↗';color:#63666b}
+.menu-panel a[aria-current=page]{color:#9b4e00}
+.menu-panel small{padding:12px 10px 4px;color:#63666b;font:12px/1.4 Arial}
+.global-footer{display:block;margin:0 5.5vw;padding:70px 5.5vw 25px;background:#ecece8;color:#191b1e;font-family:Degular,Arial,sans-serif;border:0}
+.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;max-width:1400px;margin:auto}
+.global-footer .footer-brand img{display:block;width:140px;height:35px;margin:0}.global-footer p{font-size:24px;line-height:1.15;margin:25px 0 0;max-width:240px;letter-spacing:-.02em}
+.footer-col{display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-size:18px}
+.global-footer a{color:inherit;text-decoration:none;white-space:normal}.global-footer a:hover{color:#9b4e00}
+.footer-col .footer-label{font:11px/1.4 Arial;letter-spacing:.1em;text-transform:uppercase;color:#63666b;margin-bottom:14px}
+.footer-bottom{max-width:1400px;margin:60px auto 0;padding-top:23px;border-top:1px solid #191b1e20;display:flex;align-items:center;justify-content:space-between;gap:20px;color:#63666b;font-size:14px}
+.global-footer button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;padding:0}.global-footer small{font:inherit;max-width:none}
+.global-header :focus-visible,.global-footer :focus-visible{outline:2px solid #9b4e00;outline-offset:5px}
+body:not(.subpage) .global-header{position:absolute;inset:0 0 auto}
+@media(max-width:760px){.global-header{padding:22px 6vw;gap:18px}.global-header .brand img{width:120px;height:30px}.global-header .nav-main{display:flex;gap:20px}.global-header .nav-main>.nav-desktop{display:none}.global-header .download-link{display:none}.site-menu .menu-panel{position:fixed;left:5vw;right:5vw;top:78px;width:auto;max-height:calc(100svh - 100px);overflow:auto}.footer-top{grid-template-columns:1fr 1fr;gap:40px 25px}.footer-brand{grid-column:1/-1}.footer-bottom{align-items:flex-start;flex-direction:column}.global-footer{padding:50px 6vw 25px}.global-footer p{font-size:25px;max-width:none}}
+
+/* Match the selected homepage inset on every page, including its narrow gutters. */
+@media(max-width:900px){.global-footer{margin-inline:7vw}}
+@media(max-width:360px){.global-footer{margin-inline:6vw}}
+
+.global-header .nav-github{white-space:nowrap}
+.global-footer *{box-sizing:border-box}.footer-col{min-width:0}.footer-col a{line-height:1.35;overflow-wrap:anywhere}.global-header .nav-main{font:inherit}
+@media(min-width:761px) and (max-width:1100px){.footer-top{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px}.footer-brand{grid-column:1/-1}.global-footer .footer-brand p{max-width:400px}.footer-bottom{margin-top:40px}}
+@media(max-width:760px){.global-footer{padding:38px 24px 24px;margin-inline:5vw}.footer-top{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}.global-footer .footer-brand p{font-size:22px;margin-top:20px}.footer-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;align-items:start;font-size:17px}.footer-col .footer-label{grid-column:1/-1;margin:0 0 8px;font-size:10px}.footer-col a{display:flex;align-items:center;min-height:44px;padding-block:6px}.footer-bottom{margin-top:30px;padding-top:20px;gap:16px}.footer-brand{grid-column:auto}.footer-bottom a,.footer-bottom button{min-height:44px;display:flex;align-items:center}}
+@media(max-width:360px){.global-footer{padding-inline:20px;margin-inline:4vw}.footer-col{font-size:16px;column-gap:14px}}
+@media(max-width:400px){.global-header{gap:12px;font-size:16px}.global-header .brand img{width:105px;height:auto}.global-header .nav-main{gap:14px}}
+@media(min-width:761px) and (max-width:1050px){.global-header{gap:20px;padding-inline:4vw;font-size:16px}.global-header .nav-main{gap:18px}.global-header .brand img{width:120px;height:30px}.global-header .download-link{padding:11px 16px}}
+</style><link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=winnow-20261210"><link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=winnow-20261210"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=winnow-20261210"><style>/* Compact reading layouts are independent of the desktop scroll choreography. */
+@media(max-width:900px){
+ body:not(.subpage){--gutter:clamp(20px,6vw,48px)}
+ .story .chapter,body.is-static .story .chapter,body[data-motion] .story .chapter{min-height:0;padding:52px var(--gutter);gap:30px;display:flex;flex-direction:column}
+ .story .chapter{height:auto!important;max-height:none;position:relative}
+ .story .chapter-frame{display:contents;position:static;height:auto;min-height:0;max-height:none;overflow:visible;padding:0}
+ .story .chapter.hero,body.is-static .story .chapter.hero,body[data-motion] .story .chapter.hero{padding-top:104px;padding-bottom:44px}
+ .story .chapter-copy{width:100%;max-width:620px;margin-inline:auto}
+ .story .chapter-copy,.story .chapter-copy > *, .engineering .proof-line>span,.engineering-benefit,.signer-module,.signing-bridge,.engineering-context,.engineering-top,.evidence article{opacity:1!important;visibility:visible!important;filter:none!important;transform:none!important}
+ .story .chapter h1,body.is-static .story .chapter h1{font-size:clamp(44px,11.6vw,66px);line-height:.98;letter-spacing:-.045em}
+ .story .chapter h1 em{font-size:.65em;line-height:1.05;margin-top:15px}
+ .story .chapter h1 em br{display:none}
+ .story .chapter h2,body.is-static .story .chapter h2{font-size:clamp(40px,10.7vw,62px);line-height:1.02;letter-spacing:-.04em}
+ .story #hardware h2{font-size:clamp(36px,9.6vw,56px)}
+ .story .eyebrow{font-size:10px;line-height:1.6;margin-bottom:18px;flex-wrap:wrap;gap:8px}
+ .story .intro{font-size:20px;line-height:1.38;margin-top:22px;max-width:480px}
+ .story .supporting{font-size:18px;line-height:1.42;margin-top:15px;max-width:480px}
+ .story .chapter-note{font-size:13px;line-height:1.5;margin-top:18px;max-width:440px}
+ .story .cta{font-size:17px;min-height:48px;margin-top:22px;padding:12px 17px;gap:35px}
+ .story .scroll-link{font-size:14px;margin-left:18px;gap:9px;min-height:44px;align-items:center}
+ .story details{max-width:none;margin-top:22px}.story summary{min-height:48px;align-items:center;font-size:17px}
+ .story details p{font-size:17px;line-height:1.5}
+ .story .technical-link{margin-top:16px;min-height:44px;align-items:center}
+ .story .mobile-art,body.is-static .story .mobile-art{width:min(100%,244px);aspect-ratio:244/526;margin-inline:auto;padding:0;overflow:visible;perspective:none;isolation:isolate}
+ .story .mobile-art .phone{width:100%;aspect-ratio:244/526;border:1px solid #667176;background:linear-gradient(130deg,#dee2e1,#48545a 45%,#aab3b6);border-radius:14% / 6.5%;box-shadow:0 14px 24px -14px #17242b40;filter:none;transform:none!important;transform-style:flat}
+ .story .mobile-art .phone-glass{transform:none;border-width:1cqw;box-shadow:inset 0 0 0 1px #ffffff20}
+ .story .mobile-art .device-slice,.story .mobile-art .device-glare,.story .mobile-art .studio-light{display:none}
+ .story .mobile-art .app-scroll{overflow:hidden;pointer-events:none}
+ .story #trustee .mobile-art,.story #recovery .mobile-art{display:none}
+ .story .mobile-signers,body.is-static .story .mobile-signers{margin-top:26px;padding-top:20px;gap:14px}
+ .story .mobile-signers span{font-size:16px}.story .mobile-signers b{font-size:27px;margin-bottom:10px}.story .mobile-signers small{font-size:13px;line-height:1.4}
+ .story .mobile-recovery,body.is-static .story .mobile-recovery{max-width:none;margin-top:28px;padding:25px 22px;background:#ecece8;border-radius:18px}
+ .story .recovery-clock-note{font-size:16px;line-height:1.45;margin-top:22px}
+ .story .recovery-duration strong{font-size:88px}.story .recovery-plan li{padding-block:16px}.story .recovery-plan li>div{font-size:18px}.story .recovery-plan small{font-size:14px}
+ .engineering-frame{padding:56px var(--gutter)}
+ .engineering h2{font-size:clamp(43px,10.5vw,70px);line-height:1.03}
+ .engineering-benefit{font-size:20px;line-height:1.4;margin-top:24px}
+ .engineering-top>h2{font-size:clamp(40px,10vw,60px);line-height:1.03}
+ .engineering-proof{gap:30px}.engineering-progress{margin-top:36px}
+ .signing-paths{display:grid;grid-template-columns:1fr 1fr;gap:24px 22px;margin-top:30px;max-width:450px}
+ .signer-module{width:100%;max-width:none}.hardware-module{grid-column:1;grid-row:1}.winnow-module{grid-column:2;grid-row:1}
+ .signing-chip{height:144px;padding:18px 8px;border-radius:16px}.signing-chip strong{font-size:21px}.signing-chip small{font-size:11px}
+ .signing-bridge{grid-column:1/-1;grid-row:2;width:100%;padding:0 24px;gap:16px}.signing-bridge span{font-size:9px}
+ .engineering-context{font-size:13px;line-height:1.45;margin-top:20px}
+ .evidence article{padding-block:24px!important}.evidence h3{font-size:30px;line-height:1.1}.evidence p{font-size:19px;line-height:1.45}
+ .closing{padding:56px var(--gutter)}.closing h2{font-size:clamp(40px,10vw,62px);line-height:1.04}.faq{margin-top:48px;gap:20px}.faq summary{min-height:56px;align-items:center;font-size:18px}
+ .subpage .page-main{padding-bottom:56px}.subpage .page-hero{padding-top:36px;padding-bottom:34px}.subpage .page-hero h1{font-size:clamp(44px,10.7vw,72px);line-height:1.02;margin-bottom:22px;text-wrap:balance}
+ .subpage .lead{font-size:21px;line-height:1.4}.subpage .page-nav{gap:8px 22px;margin-bottom:28px;padding-block:14px}.subpage .page-nav a{display:flex;align-items:center;min-height:44px}
+ .subpage .article-section{padding-block:36px 42px;gap:24px}.subpage .article-section h2{font-size:clamp(34px,8.7vw,48px)}.subpage .article-section p,.subpage .article-section li{font-size:19px;line-height:1.5}
+ .subpage .ink-panel{padding:28px 24px;border-radius:20px}.subpage .ink-panel p{font-size:19px}.subpage .panel-grid{gap:30px}.subpage .next-page{gap:20px}.subpage .next-page h2{font-size:32px}
+ .subpage .rule-table{table-layout:fixed;width:100%;font-size:16px;overflow-wrap:anywhere}.subpage .info-strip{gap:24px}.subpage .info-strip strong{overflow-wrap:anywhere}.subpage .policy-tabs button{flex:1;min-height:48px;padding:10px;font-size:16px}
+ .subpage .stack-diagram>div{font-size:20px}.subpage .source-links a{min-width:0;overflow-wrap:anywhere}
+}
+@media(min-width:650px) and (max-width:900px){
+ .story .chapter,body.is-static .story .chapter,body[data-motion] .story .chapter{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:36px;align-items:center}
+ .story .chapter h1,body.is-static .story .chapter h1{font-size:52px}.story .chapter h2,body.is-static .story .chapter h2{font-size:46px}.story #hardware h2{font-size:40px}
+ .story #trustee,.story #recovery,body.is-static .story #trustee,body.is-static .story #recovery{display:block}.story #trustee .chapter-copy,.story #recovery .chapter-copy{max-width:620px}
+ .story .mobile-recovery{max-width:500px!important}
+}
+@media(max-width:360px){
+ .story .scroll-link{margin-left:0;display:flex;margin-top:6px}.story .chapter.hero{padding-top:96px!important}.story .mobile-art{width:224px!important;aspect-ratio:244/526}
+ .signing-paths{column-gap:14px}.signing-chip strong{font-size:19px}.signing-chip small{font-size:10px}
+ .subpage .node-stack{grid-template-columns:1fr}.subpage .test-list li{grid-template-columns:1fr;gap:8px}.subpage .test-list .test-result{text-align:left}
+}
+/* Compact screens keep a quiet background without allocating a canvas. */
+@media(min-width:901px){body.is-static[data-engineering=universe] .engineering-frame{background-image:radial-gradient(#ffffff38 .6px,transparent .8px);background-size:43px 57px}}
+@media(max-width:900px){.universe-canvas{display:none!important}.reveal.in-view{animation:none!important}}
+
+@media(max-width:900px){.subpage .ink-panel .eyebrow{font:10px/1.6 Arial,sans-serif;letter-spacing:.12em}.story .mobile-art [class^=device-]{display:none}}
+
+@media(max-width:900px){.subpage .article-section .eyebrow{font:10px/1.6 Arial,sans-serif;letter-spacing:.12em}.subpage .source,.subpage .article-section .source{font:12px/1.6 Arial,sans-serif}.subpage .ink-panel .source{font-size:12px}}
+
+/* On phones, introduce the wallet before the supporting explanation. The
+   action wrapper has no box on larger screens, preserving their composition. */
+.hero-actions{display:contents}
+@media(max-width:649px){
+ body:not(.subpage) .global-header .brand,body:not(.subpage) .global-header .nav-main>a:not(.nav-desktop){display:inline-flex;align-items:center;min-height:44px}
+ .story .chapter.hero,body.is-static .story .chapter.hero,body[data-motion] .story .chapter.hero{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-top:96px!important;padding-bottom:44px;text-align:center;overflow:clip;
+ }
+ .story .hero .chapter-copy{display:contents}
+ .story .hero h1,body.is-static .story .hero h1{grid-row:1;font-size:clamp(46px,12.5vw,56px);line-height:.96;letter-spacing:-.045em;width:100%;margin-inline:auto}
+ .story .hero h1 em{display:block;font-size:clamp(23px,6vw,26px);line-height:1.08;letter-spacing:-.025em;margin-top:14px}
+ .story .hero h1 em br{display:initial}
+ .story .hero-actions{grid-row:2;display:flex;justify-content:center;align-items:center;gap:18px;width:100%;max-width:340px;margin:22px auto 0;position:relative;z-index:2}
+ .story .hero-actions .cta{flex:1;justify-content:space-between;min-height:52px;margin:0;padding:13px 18px;gap:18px;border-radius:999px;font-size:17px}
+ .story .hero-actions .scroll-link{display:inline-flex;flex:none;min-height:52px;margin:0;gap:9px;font-size:14px;white-space:nowrap}
+ .story .hero .mobile-art,body.is-static .story .hero .mobile-art{grid-row:3;position:relative;width:clamp(210px,56vw,244px);margin:30px auto 0;z-index:1}
+ .story .hero .mobile-art::before{content:"";position:absolute;z-index:-1;left:-26%;top:16%;width:152%;aspect-ratio:1;border-radius:50%;border:1px solid #fff;background:radial-gradient(circle at 38% 28%,#fff 8%,#ffb45412 54%,#b9c0c525 83%);box-shadow:0 18px 55px #56626b0d}
+ .story .hero .mobile-art .phone{box-shadow:0 22px 40px -22px #17242b66,0 3px 9px #17242b12}
+ .story .hero .intro{grid-row:4;max-width:340px;margin:30px auto 0;font-size:20px;line-height:1.4;text-wrap:pretty}
+ .story .hero .chapter-note{grid-row:5;max-width:310px;margin:14px auto 0;font-size:13px;line-height:1.5}
+ .story .hero .hero-meta{grid-row:6;justify-content:center;align-items:center;margin:20px auto 0;max-width:340px;gap:0 9px;font-size:13px}
+ .story .hero .hero-meta a{display:inline-flex;align-items:center;min-height:44px}
+ .story .hero .hero-meta .platforms{line-height:1.5}
+}
+@media(max-width:360px){
+ .story .hero-actions{gap:12px}.story .hero-actions .cta{padding-inline:15px;gap:12px}.story .hero-actions .scroll-link{font-size:13px;gap:6px}
+ .story .hero .mobile-art,body.is-static .story .hero .mobile-art{width:210px!important}
+}
+</style></head>
+<body class="subpage reading-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="global-header"><a class="brand" href="index.html" aria-label="Winnow home"><img src="assets/logo/winnow-lockup-orange-ink.svg" width="140" height="35" alt="Winnow"></a><nav class="nav-main" aria-label="Main"><a class="nav-desktop" href="index.html#checked">Evidence</a><details class="site-menu"><summary>Learn</summary><div class="menu-panel"><a href="https://census.winnowwallet.com/">Census</a><a href="https://census.winnowwallet.com/health/">Network health</a><a href="https://compare.winnowwallet.com/">Compare</a><a href="blog/index.html">Blog</a><a href="research/index.html">Research</a><a href="wallet-architecture.html">Architecture</a><a href="index.html#checked">Evidence</a></div></details><a class="nav-github" href="https://github.com/winnowwallet/winnow-lean">GitHub ↗</a></nav><a class="download-link" href="https://apps.apple.com/app/id6801502501">Get Winnow ↗</a></header>
+
 <main id="main">
 <aside class="archive-note"><p><strong>Historical evidence.</strong> This record is retained with its original results and limitations. See the <a href="/recording">current recording and its provenance</a> for the active journey.</p></aside>
   <h1 id="public-signet-story-evidence">Archived run · 17 August 2026</h1>
@@ -197,6 +357,52 @@
   <p>Read <a href="/architecture">how the wallet works</a> and the <a href="/read-side">read-side trust model</a>, or inspect the <a href="https://github.com/winnowwallet/winnow-lean/actions">current test runs</a>.</p>
 <p><a href="/archive">More archived material</a></p>
 </main>
-<footer><div class="bar"><nav aria-label="Footer"><a href="/roadmap">Roadmap</a><a href="/privacy">Privacy</a><a href="/recording">Recording</a></nav></div></footer>
-</body>
+<footer class="global-footer" id="site-footer"><div class="footer-top"><div class="footer-brand"><a href="index.html"><img src="assets/logo/winnow-lockup-orange-ink.svg" width="140" height="35" alt="Winnow"></a><p>Bitcoin on your iPhone.<br>A plan for what comes next.</p></div><div class="footer-col"><span class="footer-label">The wallet</span><a href="wallet-architecture.html">How it works</a><a href="protection.html">Multisig + recovery</a><a href="privacy-guide.html">Privacy</a><a href="https://apps.apple.com/app/id6801502501">Download ↗</a></div><div class="footer-col"><span class="footer-label">The engineering</span><a href="wallet-architecture.html">Architecture</a><a href="index.html#checked">Evidence</a><a href="whats-next.html">Roadmap</a><a href="https://census.winnowwallet.com/">Census ↗</a><a href="https://census.winnowwallet.com/health/">Network health ↗</a><a href="https://compare.winnowwallet.com/">Compare ↗</a><a href="lean-native.html">LeanNative</a></div><div class="footer-col"><span class="footer-label">In the open</span><a href="https://github.com/winnowwallet/winnow-lean">GitHub ↗</a><a href="research/index.html">Research</a><a href="source.html">Source + documentation</a><a href="guides.html">Guides</a><a href="updates.html">Release notes</a><a href="blog/index.html">Blog</a><a href="https://github.com/winnowwallet/winnow-lean/issues">Report an issue ↗</a></div></div><div class="footer-bottom"><a href="#main">Back to top ↑</a></div></footer>
+<script>(() => {
+  const menu=document.querySelector('.site-menu');
+  document.addEventListener('click',e=>{if(e.target.closest('a.skip')){const main=document.getElementById('main');main.tabIndex=-1;main.focus({preventScroll:true});}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu?.open){menu.open=false;menu.querySelector('summary').focus();}});
+  document.addEventListener('click',e=>{if(menu?.open&&!menu.contains(e.target))menu.open=false;});
+  const here=location.pathname.includes('/blog/')?'blog/index.html':location.pathname.split('/').pop()||'index.html';
+  document.querySelectorAll('.menu-panel a').forEach(a=>{if(a.getAttribute('href').replace(/^(\.\.\/)+/,'')===here)a.setAttribute('aria-current','page');});
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');observer.unobserve(e.target);}}),{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+  const roadmap=document.querySelector('[data-roadmap]');
+  if(roadmap){
+    roadmap.dataset.roadmap='path';
+    const stage=document.querySelector('.roadmap-stage'),svg=stage.querySelector('svg'),path=stage.querySelector('.draw'),spark=stage.querySelector('circle');let frame=0,geometry='',length=0;
+    function measurePath(){
+      const {width:w,height:h}=svg.getBoundingClientRect();
+      const nodes=[...stage.querySelectorAll('.roadmap-number')].map(el=>({x:el.parentElement.offsetLeft+el.offsetLeft+el.offsetWidth/2,y:el.parentElement.offsetTop+el.offsetTop+el.offsetHeight/2}));
+      const layout=getComputedStyle(stage).getPropertyValue('--roadmap-layout').trim();
+      const key=`${layout}:${w}:${h}:${JSON.stringify(nodes)}`;
+      if(!w||!h||key===geometry)return;
+      geometry=key;
+      // Use CSS-pixel coordinates so the stroke end and light share one geometry,
+      // including narrow mobile layouts. No stretched or non-scaling dash math.
+      svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+      let d;
+      if(layout==='wide'){
+        // Restore the original broad, continuous desktop curve.
+        const a=w*.07,b=w*.86;
+        d=`M${a} 0 C${a} ${h*.16} ${b} ${h*.18} ${b} ${h*.33} S${a} ${h*.5} ${a} ${h*.66} S${b} ${h*.84} ${b} ${h}`;
+      }else{
+        // Mobile gets its own narrow rail, following actual wrapped content.
+        d=`M${nodes[0].x} ${nodes[0].y}`;
+        nodes.slice(1).forEach((b,i)=>{const a=nodes[i],span=b.y-a.y,dir=i%2?-1:1;d+=` C${a.x+4*dir} ${a.y+span*.33} ${b.x-4*dir} ${b.y-span*.33} ${b.x} ${b.y}`;});
+      }
+      svg.querySelectorAll('path').forEach(el=>el.setAttribute('d',d));
+      path.removeAttribute('pathLength');length=path.getTotalLength();
+      path.style.strokeDasharray=String(length);
+    }
+    function paint(){frame=0;if(roadmap.dataset.roadmap!=='path')return;measurePath();if(reduced.matches){path.style.strokeDashoffset=0;spark.style.display='none';return;}const r=stage.getBoundingClientRect();const p=Math.max(0,Math.min(1,(innerHeight*.7-r.top)/(r.height-innerHeight*.25)));path.style.strokeDashoffset=String(length*(1-p));const pt=path.getPointAtLength(length*p);spark.setAttribute('cx',pt.x);spark.setAttribute('cy',pt.y);spark.style.display='';}
+    function schedule(){if(!frame)frame=requestAnimationFrame(paint);}
+    addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);new ResizeObserver(schedule).observe(stage);reduced.addEventListener('change',schedule);document.fonts?.ready.then(schedule);schedule();
+  }
+  const output=document.querySelector('.policy-output');
+  if(output){const policies={pair:['Both devices are required.','Your phone and hardware each sign, with both keys required for a transfer. Back up each key and choose a separate recovery rule if you want an additional path.',['Your phone|Your hardware']],shared:['Any two members can approve.','You + trustee, you + provider, or trustee + provider. Any of these pairs can approve under the normal rule; the trustee and provider can approve together without your signature.',['You|Trustee','You|Provider','Trustee|Provider']],delay:['A separate path, after the delay.','The recovery keys and threshold are chosen in advance. Time is measured from each coin’s confirmation. Adding this path does not restrict the normal spending rule.',['Chosen recovery keys|Time condition']]};
+  document.querySelectorAll('[data-policy]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-policy]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const [h,p,pairs]=policies[b.dataset.policy];output.replaceChildren();const title=document.createElement('h3');title.textContent=h;const copy=document.createElement('p');copy.textContent=p;output.append(title,copy);pairs.forEach(pair=>{const el=document.createElement('div');el.className='approval-pair';pair.split('|').forEach((s,i)=>{if(i){const plus=document.createElement('i');plus.textContent='+';el.append(plus);}el.append(document.createTextNode(s));});output.append(el);});}));}
+})();
+</script></body>
 </html>

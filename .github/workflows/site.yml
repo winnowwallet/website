@@ -36,7 +36,7 @@ jobs:
       - name: Build and check the published site
         run: |
           scripts/build-site
-          scripts/check-site
+          scripts/check-site --allow-missing-private-fonts
       # A scheduled build deploys only new wallet media: a manifest whose commit is not the deployed one's.
       - name: Decide whether to deploy
         id: decide
@@ -72,6 +72,32 @@ jobs:
           lfs: true
           persist-credentials: false
           path: source
+      - name: Check the private font revision
+        env:
+          FONT_REVISION: ${{ vars.WEBSITE_PRIVATE_SHA }}
+        run: |
+          if [[ ! "$FONT_REVISION" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Set WEBSITE_PRIVATE_SHA to the full private font commit SHA"
+            exit 1
+          fi
+      - name: Get licensed fonts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: winnowwallet/website-private
+          ref: ${{ vars.WEBSITE_PRIVATE_SHA }}
+          token: ${{ secrets.WEBSITE_PRIVATE_TOKEN }}
+          persist-credentials: false
+          sparse-checkout: fonts
+          path: private-fonts
+      - name: Verify and copy licensed fonts
+        run: |
+          cd private-fonts/fonts
+          shasum -a 256 -c <<'FONTS'
+          27a392eb390b010991a862060f241d76495cd3c3596d45605d120e7bd6fdce6f  Degular-Regular.woff2
+          62c49cf00a550897050f41e0cf6f3bbb2fe44338611d80be732cb89761397fb2  Degular-Medium.woff2
+          FONTS
+          mkdir -p ../../source/docs/assets/fonts
+          install -m 644 Degular-Regular.woff2 Degular-Medium.woff2 ../../source/docs/assets/fonts/
       - name: Take the wallet's UI-journey media from its CI
         working-directory: source
         env:

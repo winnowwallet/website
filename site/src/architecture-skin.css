@@ -1,0 +1,98 @@
+/* The founder's complete architecture content, in the launch site's visual language. */
+@font-face{font-family:Degular;src:url('assets/fonts/Degular-Regular.woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Degular;src:url('assets/fonts/Degular-Medium.woff2');font-weight:500;font-display:swap}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#080808;--paper-2:#151515;--ink:#f5f5f3;--ink-2:#b8b8b5;--ink-3:#929590;--rule:#ffffff29;--rule-2:#ffffff29;--seed:#ffb04d;--mark:#f7931a;--card:#151515;--night:#111311;--night-2:#1a1c1a;--night-ink:#f5f5f3;--night-ink-2:#b8b8b5;--night-rule:#ffffff29;--sans:Degular,Arial,sans-serif}
+.architecture-page .wrap{max-width:1440px;padding-inline:5.5vw}
+.architecture-page header.page{padding:65px 0 10px}
+.architecture-page h1,.architecture-page h2{font-weight:400;letter-spacing:-.04em}
+.architecture-page h1{font-size:clamp(52px,7vw,104px);line-height:1;margin:28px 0 36px}
+.architecture-page h2{font-size:clamp(34px,4vw,56px);line-height:1.07;max-width:850px}
+.architecture-page .eyebrow{font:11px/1.5 Arial,sans-serif;letter-spacing:.12em;color:var(--ink-3)}
+.architecture-page header.page .sub{font-size:clamp(23px,2.5vw,32px);max-width:780px!important}
+.architecture-page .sub{font-size:22px;line-height:1.4}
+.architecture-page .takeaway{font-size:18px;line-height:1.5;max-width:960px;padding-left:22px;margin-top:28px}
+.architecture-page .technical-guides{font-size:17px;gap:8px 24px;margin:28px 0}
+.architecture-page .technical-guides b{font:10px/1.5 Arial,sans-serif;letter-spacing:.1em}
+.architecture-page .motion-control{font-size:16px}
+.architecture-page .fig{margin:60px 0 0;padding:50px 0 65px;border-top:1px solid var(--rule);border-bottom:0}
+.architecture-page .fig>.sub{margin:20px 0 32px;max-width:800px}
+.architecture-page .stage{padding:clamp(24px,3vw,46px);border-radius:24px}
+.architecture-page .f6-layer{padding:24px;gap:22px}.architecture-page .f6-layer h4{font-size:18px;font-weight:400}.architecture-page .f6-layer p{font-size:17px;line-height:1.45}.architecture-page .f6-layer code{font-size:12px}
+.architecture-page main{padding-bottom:65px}
+@media(max-width:700px){.architecture-page .wrap{padding-inline:6vw}.architecture-page header.page{padding-top:35px}.architecture-page h1{margin-block:23px 30px}.architecture-page .fig{padding-block:35px 15px;margin-top:40px}.architecture-page .sub{font-size:20px}.architecture-page .takeaway{font-size:17px;padding-left:17px}.architecture-page .stage{border-radius:18px;padding:23px}.architecture-page .f6-layer{padding:18px;gap:10px}.architecture-page .f6-layer p{font-size:16px}}
+
+.architecture-page .global-header{color:var(--ink)}
+.architecture-page .global-header .brand img,.architecture-page .footer-brand img{content:url('assets/logo/winnow-lockup-orange-paper.svg')}
+.architecture-page .global-header .download-link{border-color:var(--rule)}
+.architecture-page .site-menu .menu-panel{background:#151515;color:var(--ink);border-color:var(--rule);box-shadow:0 22px 70px #0006}
+.architecture-page .menu-panel a:hover,.architecture-page .menu-panel a:focus-visible{background:#ffb04d14;color:var(--seed)}
+.architecture-page .menu-panel a[aria-current=page]{color:var(--seed)}
+.architecture-page .menu-panel a:after{color:var(--ink-3)}
+.architecture-page .global-footer{background:#151515;color:var(--ink)}
+.architecture-page .global-footer a:hover{color:var(--seed)}
+.architecture-page .footer-col .footer-label,.architecture-page .footer-bottom{color:var(--ink-3)}
+.architecture-page .footer-bottom{border-color:var(--rule)}
+
+/* Pending-payment figure: presentation only; source positions and timing stay intact. */
+.architecture-page #fig-window .stage{
+  padding:clamp(18px,2.8vw,38px);
+  border:1px solid #ffffff12;
+  border-radius:20px;
+  background:linear-gradient(145deg,#171a16,#10120f);
+  box-shadow:inset 0 1px 0 #ffffff04;
+}
+.architecture-page #fig-window .f2-axis{
+  height:196px;
+  border:1px solid #ffffff12;
+  border-radius:12px;
+  background:#141713;
+}
+.architecture-page #fig-window .f2-base{bottom:50px;background:#ffffff20}
+.architecture-page #fig-window .f2-tick{bottom:50px;height:10px;background:#a8ada47a}
+.architecture-page #fig-window .f2-tick span{
+  top:19px;
+  font-size:11px;
+  color:#a8ada4;
+  letter-spacing:0;
+}
+.architecture-page #fig-window .f2-win{
+  top:40px;
+  bottom:50px;
+  background:linear-gradient(180deg,#f7931a09,#f7931a1c);
+  border-inline:1px solid #f7931a80;
+}
+.architecture-page #fig-window .f2-win .cap{
+  top:-29px;
+  font-size:11px;
+  font-weight:500;
+  line-height:18px;
+  letter-spacing:.06em;
+  color:var(--seed);
+}
+.architecture-page #fig-window .f2-dot{width:5px;height:5px;background:#a8ada4}
+.architecture-page #fig-window .f2-mine b{
+  left:50%;
+  top:18px;
+  transform:translateX(-50%);
+  font-size:11px;
+  line-height:16px;
+  color:var(--seed);
+  letter-spacing:0;
+}
+.architecture-page #fig-window .f2-legend{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px 32px;
+  margin-top:24px;
+  font-size:16px;
+  line-height:1.4;
+}
+.architecture-page #fig-window .f2-legend span{display:flex;align-items:baseline;gap:10px;min-width:0}
+.architecture-page #fig-window .f2-legend i{flex:0 0 6px;width:6px;height:6px;margin:0;position:relative;top:-1px}
+.architecture-page #fig-window .f2-legend span:first-child i{background:#a8ada4!important}
+@media(max-width:700px){
+  .architecture-page #fig-window .stage{border-radius:16px;padding:18px 14px 22px}
+  .architecture-page #fig-window .f2-legend{grid-template-columns:1fr;gap:12px;margin-top:22px;font-size:15px}
+  .architecture-page #fig-window .f2-win .cap{font-size:10px;letter-spacing:.025em}
+  .architecture-page #fig-window .f2-mine b{font-size:10px}
+}

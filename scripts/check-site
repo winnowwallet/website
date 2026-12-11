@@ -9,8 +9,15 @@ from urllib.parse import unquote, urlsplit
 repository = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--root', type=Path, default=repository, help='repository or staging root')
-root = parser.parse_args().root.resolve() / 'docs'
-subprocess.run([str(repository / 'scripts/build-site'), '--root', str(root.parent), '--check'], check=True)
+parser.add_argument('--local-review', action='store_true', help='check the local preview links')
+parser.add_argument('--allow-missing-private-fonts', action='store_true',
+                    help='allow the two licensed font preloads in public checks; never use for deployment')
+args = parser.parse_args()
+root = args.root.resolve() / 'docs'
+build_args = [str(repository / 'scripts/build-site'), '--root', str(root.parent), '--check']
+if args.local_review:
+    build_args.append('--local-review')
+subprocess.run(build_args, check=True)
 errors = []
 fragments = []
 page_ids = {}
@@ -37,6 +44,12 @@ class Page(HTMLParser):
             path = (root if url.path.startswith('/') else self.path.parent) / unquote(url.path).lstrip('/')
             target = next((p for p in [path, path.with_suffix('.html'), path / 'index.html'] if p.is_file()), None)
             if target is None:
+                private_fonts = {root / 'assets/fonts' / name for name in
+                                 ('Degular-Regular.woff2', 'Degular-Medium.woff2')}
+                if (args.allow_missing_private_fonts and tag == 'link'
+                        and attrs.get('rel') == 'preload' and attrs.get('as') == 'font'
+                        and path.resolve() in private_fonts):
+                    continue
                 errors.append(f'{self.path.relative_to(root)}: missing {value}')
             elif url.fragment and target.suffix == '.html':
                 fragments.append((self.path, target.resolve(), unquote(url.fragment), value))

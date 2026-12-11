@@ -16,10 +16,55 @@
 <meta name="twitter:description" content="How Winnow chooses coins and fees, signs payments, and relays them to Bitcoin peers.">
 <meta name="twitter:image" content="https://winnowwallet.com/og.png">
 <link rel="stylesheet" href="site.css">
-</head>
-<body>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=winnow-20261210"><link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=winnow-20261210"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=winnow-20261210"><style data-shared-shell>@font-face{font-family:Degular;src:url('assets/fonts/Degular-Regular.woff2');font-weight:400;font-display:swap}/* Shared, locally hosted navigation. */
+/* Keyboard access stays above the header, clear of the identity at every width. */
+.skip{position:fixed;left:50%;top:12px;transform:translate(-50%,-200%);z-index:200;max-width:calc(100% - 32px);padding:12px 18px;background:#191b1e;color:#fff;text-align:center;text-decoration:none;border-radius:6px;font:16px/1.3 Degular,Arial,sans-serif}
+.skip:focus{top:12px;transform:translateX(-50%);outline:2px solid #f7931a;outline-offset:4px}
+.global-header{position:relative;z-index:100;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 5.5vw;color:#191b1e;font:18px/1.2 Degular,Arial,sans-serif;border:0;background:transparent}
+.global-header .brand img{display:block;width:140px;height:35px}
+.global-header a{color:inherit;text-decoration:none}
+.global-header .nav-main{display:flex;align-items:center;gap:24px;margin:0;white-space:nowrap}
+.global-header .download-link{border:1px solid #191b1e33;border-radius:30px;padding:12px 20px;white-space:nowrap}
+.global-header .site-menu{display:block;position:relative;padding:0;margin:0;border:0;background:transparent}
+.site-menu summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;font:inherit;border:0;background:transparent;color:inherit}
+.site-menu summary::-webkit-details-marker{display:none}
+.site-menu summary:after{content:'+';font:22px/1 Arial;transition:transform .25s}
+.site-menu[open] summary:after{transform:rotate(45deg)}
+.site-menu .menu-panel{position:absolute;right:-30px;top:52px;width:300px;max-height:calc(100svh - 140px);overflow:auto;padding:14px;background:#fafaf7;border:1px solid #191b1e20;border-radius:18px;box-shadow:0 22px 70px #191b1e20;display:grid;gap:0;color:#191b1e}
+.menu-panel a{padding:12px 10px;border-radius:8px;display:flex;justify-content:space-between;font-size:20px}
+.menu-panel a:hover,.menu-panel a:focus-visible{background:#f7eadb;color:#9b4e00}
+.menu-panel a:after{content:'↗';color:#63666b}
+.menu-panel a[aria-current=page]{color:#9b4e00}
+.menu-panel small{padding:12px 10px 4px;color:#63666b;font:12px/1.4 Arial}
+.global-footer{display:block;margin:0 5.5vw;padding:70px 5.5vw 25px;background:#ecece8;color:#191b1e;font-family:Degular,Arial,sans-serif;border:0}
+.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;max-width:1400px;margin:auto}
+.global-footer .footer-brand img{display:block;width:140px;height:35px;margin:0}.global-footer p{font-size:24px;line-height:1.15;margin:25px 0 0;max-width:240px;letter-spacing:-.02em}
+.footer-col{display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-size:18px}
+.global-footer a{color:inherit;text-decoration:none;white-space:normal}.global-footer a:hover{color:#9b4e00}
+.footer-col .footer-label{font:11px/1.4 Arial;letter-spacing:.1em;text-transform:uppercase;color:#63666b;margin-bottom:14px}
+.footer-bottom{max-width:1400px;margin:60px auto 0;padding-top:23px;border-top:1px solid #191b1e20;display:flex;align-items:center;justify-content:space-between;gap:20px;color:#63666b;font-size:14px}
+.global-footer button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;padding:0}.global-footer small{font:inherit;max-width:none}
+.global-header :focus-visible,.global-footer :focus-visible{outline:2px solid #9b4e00;outline-offset:5px}
+body:not(.subpage) .global-header{position:absolute;inset:0 0 auto}
+@media(max-width:760px){.global-header{padding:22px 6vw;gap:18px}.global-header .brand img{width:120px;height:30px}.global-header .nav-main{display:flex;gap:20px}.global-header .nav-main>.nav-desktop{display:none}.global-header .download-link{display:none}.site-menu .menu-panel{position:fixed;left:5vw;right:5vw;top:78px;width:auto;max-height:calc(100svh - 100px);overflow:auto}.footer-top{grid-template-columns:1fr 1fr;gap:40px 25px}.footer-brand{grid-column:1/-1}.footer-bottom{align-items:flex-start;flex-direction:column}.global-footer{padding:50px 6vw 25px}.global-footer p{font-size:25px;max-width:none}}
+
+/* Match the selected homepage inset on every page, including its narrow gutters. */
+@media(max-width:900px){.global-footer{margin-inline:7vw}}
+@media(max-width:360px){.global-footer{margin-inline:6vw}}
+
+.global-header .nav-github{white-space:nowrap}
+.global-footer *{box-sizing:border-box}.footer-col{min-width:0}.footer-col a{line-height:1.35;overflow-wrap:anywhere}.global-header .nav-main{font:inherit}
+@media(min-width:761px) and (max-width:1100px){.footer-top{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px}.footer-brand{grid-column:1/-1}.global-footer .footer-brand p{max-width:400px}.footer-bottom{margin-top:40px}}
+@media(max-width:760px){.global-footer{padding:38px 24px 24px;margin-inline:5vw}.footer-top{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}.global-footer .footer-brand p{font-size:22px;margin-top:20px}.footer-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;align-items:start;font-size:17px}.footer-col .footer-label{grid-column:1/-1;margin:0 0 8px;font-size:10px}.footer-col a{display:flex;align-items:center;min-height:44px;padding-block:6px}.footer-bottom{margin-top:30px;padding-top:20px;gap:16px}.footer-brand{grid-column:auto}.footer-bottom a,.footer-bottom button{min-height:44px;display:flex;align-items:center}}
+@media(max-width:360px){.global-footer{padding-inline:20px;margin-inline:4vw}.footer-col{font-size:16px;column-gap:14px}}
+@media(max-width:400px){.global-header{gap:12px;font-size:16px}.global-header .brand img{width:105px;height:auto}.global-header .nav-main{gap:14px}}
+@media(min-width:761px) and (max-width:1050px){.global-header{gap:20px;padding-inline:4vw;font-size:16px}.global-header .nav-main{gap:18px}.global-header .brand img{width:120px;height:30px}.global-header .download-link{padding:11px 16px}}
+</style></head>
+<body class="subpage">
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="topbar"><div class="bar"><a class="mark" href="/" aria-label="Winnow home">winnow</a><nav class="links" aria-label="Main"><a href="/architecture">How it works</a><a href="/vaults">Multisig</a><a href="https://github.com/winnowwallet/winnow-lean">GitHub ↗</a></nav></div></header>
+<header class="global-header"><a class="brand" href="index.html" aria-label="Winnow home"><img src="assets/logo/winnow-lockup-orange-ink.svg" width="140" height="35" alt="Winnow"></a><nav class="nav-main" aria-label="Main"><a class="nav-desktop" href="index.html#checked">Evidence</a><details class="site-menu"><summary>Learn</summary><div class="menu-panel"><a href="https://census.winnowwallet.com/">Census</a><a href="https://census.winnowwallet.com/health/">Network health</a><a href="https://compare.winnowwallet.com/">Compare</a><a href="blog/index.html">Blog</a><a href="research/index.html">Research</a><a href="wallet-architecture.html">Architecture</a><a href="index.html#checked">Evidence</a></div></details><a class="nav-github" href="https://github.com/winnowwallet/winnow-lean">GitHub ↗</a></nav><a class="download-link" href="https://apps.apple.com/app/id6801502501">Get Winnow ↗</a></header>
+
+
 <main id="main">
   <h1 id="the-write-side-how-a-phone-pays-without-asking-anyone">How a payment is made</h1>
   <p class="lede">Choose coins and a fee, build the payment, review and sign, then relay it to Bitcoin peers. Confirmation comes from a later block.</p>
@@ -148,6 +193,6 @@
   <hr />
 <h2 id="conclusion">Related guides</h2><p><a href="read-side.html">How confirmation is detected</a> · <a href="https://winnowwallet.com/vaults">Multisig accounts</a> · <a href="import.html">Backup and recovery</a></p>
 </main>
-<footer><div class="bar"><nav aria-label="Footer"><a href="/roadmap">Roadmap</a><a href="/privacy">Privacy</a><a href="/recording">Recording</a></nav></div></footer>
+<footer class="global-footer" id="site-footer"><div class="footer-top"><div class="footer-brand"><a href="index.html"><img src="assets/logo/winnow-lockup-orange-ink.svg" width="140" height="35" alt="Winnow"></a><p>Bitcoin on your iPhone.<br>A plan for what comes next.</p></div><div class="footer-col"><span class="footer-label">The wallet</span><a href="wallet-architecture.html">How it works</a><a href="protection.html">Multisig + recovery</a><a href="privacy-guide.html">Privacy</a><a href="https://apps.apple.com/app/id6801502501">Download ↗</a></div><div class="footer-col"><span class="footer-label">The engineering</span><a href="wallet-architecture.html">Architecture</a><a href="index.html#checked">Evidence</a><a href="whats-next.html">Roadmap</a><a href="https://census.winnowwallet.com/">Census ↗</a><a href="https://census.winnowwallet.com/health/">Network health ↗</a><a href="https://compare.winnowwallet.com/">Compare ↗</a><a href="lean-native.html">LeanNative</a></div><div class="footer-col"><span class="footer-label">In the open</span><a href="https://github.com/winnowwallet/winnow-lean">GitHub ↗</a><a href="research/index.html">Research</a><a href="source.html">Source + documentation</a><a href="guides.html">Guides</a><a href="updates.html">Release notes</a><a href="blog/index.html">Blog</a><a href="https://github.com/winnowwallet/winnow-lean/issues">Report an issue ↗</a></div></div><div class="footer-bottom"><a href="#main">Back to top ↑</a></div></footer>
 </body>
 </html>

@@ -1,0 +1,98 @@
+{
+  "home": {
+    "title": "Home",
+    "nativeCapture": {
+      "dark": "assets/native/home-dark.webp?v=0d4c24026f45d794",
+      "light": "assets/native/home-light.webp?v=b1d020f275b2183c"
+    },
+    "ciCapture": {
+      "name": "04-home-funded",
+      "test": "testCreateReceiveSendConfirm",
+      "title": "Home"
+    }
+  },
+  "review": {
+    "title": "Review payment",
+    "nativeCapture": {
+      "dark": "assets/native/review-dark.webp?v=2187b3193faf614a",
+      "light": "assets/native/review-light.webp?v=518c74a0b9c5a958"
+    },
+    "ciCapture": {
+      "name": "05-send-review",
+      "test": "testCreateReceiveSendConfirm",
+      "title": "Review payment"
+    }
+  },
+  "network": {
+    "title": "Peers and routing",
+    "nativeCapture": {
+      "dark": "assets/native/network-dark.webp?v=d416a2b0eeb23746",
+      "light": "assets/native/network-light.webp?v=3f1e7dba2b4183a9"
+    },
+    "ciCapture": {
+      "name": "30-settings-census",
+      "test": "testShippedCensus",
+      "title": "Peers and routing"
+    }
+  },
+  "backup": {
+    "title": "iCloud backup",
+    "nativeCapture": {
+      "dark": "assets/native/backup-dark.webp?v=e5dd75f93d7bc37c",
+      "light": "assets/native/backup-light.webp?v=ba7d8181ab86af73"
+    },
+    "ciCapture": {
+      "name": "33-icloud-sheet",
+      "test": "testShippedCensus",
+      "title": "iCloud backup"
+    }
+  },
+  "hardware": {
+    "title": "Ledger Nano X nearby",
+    "nativeCapture": {
+      "dark": "assets/native/hardware-dark.webp?v=152b9bbaafea9a79",
+      "light": "assets/native/hardware-light.webp?v=b3542088ca472d83"
+    },
+    "ciCapture": {
+      "name": "25-ledger-nearby",
+      "test": "testLedgerCardTwoOfTwo",
+      "title": "Ledger Nano X nearby"
+    }
+  },
+  "people": {
+    "title": "Collect signatures",
+    "nativeCapture": {
+      "dark": "assets/native/people-dark.webp?v=8a7927d14741fbe4",
+      "light": "assets/native/people-light.webp?v=0d4e184b2a58681d"
+    },
+    "ciCapture": {
+      "name": "12-multisig-one-signature",
+      "test": "testMultisigTwoOfThreeWithRecovery",
+      "title": "Collect signatures"
+    }
+  },
+  "recovery": {
+    "title": "Payment using the recovery path",
+    "nativeCapture": {
+      "dark": "assets/native/recovery-dark.webp?v=5db4c83c4bc1b751",
+      "light": "assets/native/recovery-light.webp?v=6b56216811dab9b8"
+    },
+    "ciCapture": {
+      "name": "14-multisig-recovered",
+      "test": "testMultisigTwoOfThreeWithRecovery",
+      "title": "Payment using the recovery path"
+    }
+  },
+  "trustee": {
+    "title": "Shared account receive address",
+    "nativeCapture": {
+      "dark": "assets/native/trustee-dark.webp?v=6e090e39e941b641",
+      "light": "assets/native/trustee-light.webp?v=68b5025c822dc70a"
+    },
+    "ciCapture": {
+      "name": "13a-account-page",
+      "test": "testMultisigTwoOfThreeWithRecovery",
+      "title": "Shared account receive address"
+    }
+  }
+}

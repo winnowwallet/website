@@ -48,7 +48,7 @@ def artifact_zip(run_id=7, sha=SHA, tamper=None, video=True, result="passed"):
 
 def run(run_id, branch="main", status="completed", conclusion="success", sha=SHA):
     return {"id": run_id, "head_branch": branch, "status": status, "conclusion": conclusion, "head_sha": sha,
-            "path": ".github/workflows/ci.yml", "event": "push"}
+            "path": ".github/workflows/ci.yml", "event": "push", "head_repository": {"full_name": REPO}}
 
 
 class FakeClient:
@@ -106,6 +106,49 @@ class FetchTests(unittest.TestCase):
                             {"https://api.github.com/artifacts/90/zip": artifact_zip(9)})
         evidence = fetch.fetch(client, self.args(run_id=5))
         self.assertTrue(evidence["run_url"].endswith("/runs/9"))
+
+    def test_official_push_and_manual_runs_are_usable(self):
+        for event in ("push", "workflow_dispatch"):
+            with self.subTest(event=event):
+                candidate = dict(run(7), event=event)
+                client = FakeClient({7: candidate}, {7: [artifact(70)]}, {})
+                self.assertEqual(fetch.usable_run(client, REPO, candidate, "main", "ci.yml"), artifact(70))
+
+    def test_unsupported_or_missing_events_are_rejected_before_listing_artifacts(self):
+        for event in ("pull_request", "pull_request_target", "workflow_run", None, ""):
+            with self.subTest(event=event):
+                candidate = dict(run(7), event=event)
+                client = FakeClient({7: candidate}, {7: [artifact(70)]}, {})
+                with self.assertRaises(fetch.Unusable):
+                    fetch.usable_run(client, REPO, candidate, "main", "ci.yml")
+                self.assertEqual(client.calls, [])
+
+    def test_foreign_or_missing_head_repositories_are_rejected_before_listing_artifacts(self):
+        for source in ({"full_name": "contributor/winnow"}, {}, None, REPO, [], {"full_name": 7}):
+            with self.subTest(source=source):
+                candidate = dict(run(7), head_repository=source)
+                client = FakeClient({7: candidate}, {7: [artifact(70)]}, {})
+                with self.assertRaises(fetch.Unusable):
+                    fetch.usable_run(client, REPO, candidate, "main", "ci.yml")
+                self.assertEqual(client.calls, [])
+
+    def test_a_fork_pr_named_main_is_skipped_for_an_older_official_run(self):
+        candidate = dict(run(9), event="pull_request", head_repository={"full_name": "contributor/winnow"})
+        client = FakeClient({9: candidate, 7: run(7)}, {9: [artifact(90)], 7: [artifact(70)]},
+                            {"https://api.github.com/artifacts/90/zip": artifact_zip(9),
+                             "https://api.github.com/artifacts/70/zip": artifact_zip(7)})
+        evidence = fetch.fetch(client, self.args())
+        self.assertTrue(evidence["run_url"].endswith("/runs/7"))
+        self.assertFalse(any("/runs/9/artifacts" in path for path in client.calls))
+
+    def test_a_named_untrusted_run_falls_back_to_an_official_run(self):
+        candidate = dict(run(9), head_repository={"full_name": "contributor/winnow"})
+        client = FakeClient({9: candidate, 7: run(7)}, {9: [artifact(90)], 7: [artifact(70)]},
+                            {"https://api.github.com/artifacts/90/zip": artifact_zip(9),
+                             "https://api.github.com/artifacts/70/zip": artifact_zip(7)})
+        evidence = fetch.fetch(client, self.args(run_id=9))
+        self.assertTrue(evidence["run_url"].endswith("/runs/7"))
+        self.assertFalse(any("/runs/9/artifacts" in path for path in client.calls))
 
     def test_no_usable_run_is_unusable(self):
         client = FakeClient({9: run(9)}, {9: []}, {})

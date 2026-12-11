@@ -1,4 +1,6 @@
 import hashlib
+import html
+from html.parser import HTMLParser
 import importlib.machinery
 import importlib.util
 import json
@@ -235,6 +237,43 @@ class CIMediaTests(unittest.TestCase):
         self.assertIn('poster="/screenshots/07-home-after-send.png"', recording)
         for mode in ("everyday", "both", "shared"):
             self.assertIn(f'id="screen-{mode}"', homepage)
+
+    def assert_same_html_elements(self, before, after):
+        class Elements(HTMLParser):
+            def __init__(self, page):
+                super().__init__()
+                self.elements = []
+                self.feed(page)
+
+            def handle_starttag(self, tag, attrs):
+                self.elements.append((tag, attrs))
+
+        self.assertEqual(Elements(before).elements, Elements(after).elements)
+
+    def test_manifest_network_is_rendered_as_plain_text(self):
+        before = self.build()
+        marker = '<b data-probe="network">main & test</b>'
+        self.evidence["network"] = marker
+        self.save()
+        homepage, recording = self.build()
+        self.assertIn("RECORDED BY CI ON " + html.escape(marker.upper()), homepage)
+        self.assertIn(html.escape(marker), recording)
+        for original, rendered in zip(before, (homepage, recording)):
+            self.assert_same_html_elements(original, rendered)
+
+    def test_original_recording_dimensions_are_rendered_as_plain_text(self):
+        before = self.build()
+        for field in ("width", "height"):
+            with self.subTest(field=field):
+                original = self.evidence["original_video"][field]
+                marker = f'<b data-probe="{field}">123 & 456</b>'
+                self.evidence["original_video"][field] = marker
+                self.save()
+                homepage, recording = self.build()
+                self.assertIn(html.escape(marker), recording)
+                for previous, rendered in zip(before, (homepage, recording)):
+                    self.assert_same_html_elements(previous, rendered)
+                self.evidence["original_video"][field] = original
 
     def test_checked_section_is_the_run(self):
         homepage, _ = self.build()

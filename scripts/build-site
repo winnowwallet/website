@@ -409,7 +409,7 @@ def homepage(journeys, cases, media=None):
 <p class="availability"><a href="{LEAN}">Open source</a> <span>·</span> MIT <span>·</span> <a href="https://testflight.apple.com/join/83djpNE7">TestFlight</a> <span>·</span> iPhone, iPad and Apple silicon Mac</p>
 <fieldset class="mode-picker"><legend>Choose who signs</legend><div class="mode-options">{"".join(choices)}</div></fieldset>
 <div class="policies" aria-live="polite">{"".join(policies)}</div></div>
-<div class="product-stage"><div class="stage-heading"><span>THE ACTUAL APP</span><span class="stage-dot" aria-hidden="true"></span><span>RECORDED {"BY CI " if media["run"] else ""}ON {media["network"]}</span></div>
+<div class="product-stage"><div class="stage-heading"><span>THE ACTUAL APP</span><span class="stage-dot" aria-hidden="true"></span><span>RECORDED {"BY CI " if media["run"] else ""}ON {escape(media["network"])}</span></div>
 <div class="wallet-screens">{"".join(screens)}</div>
 <a class="stage-link" href="/recording" data-watch><span class="play-icon" aria-hidden="true">▶</span> See the full journey <span aria-hidden="true">↗</span></a></div>
 </section>
@@ -446,7 +446,7 @@ def ci_details(evidence):
                     for test in evidence["tests"])
     source = escape(evidence["source_sha"])
     branch = f' on <code>{escape(evidence["branch"])}</code>' if evidence.get("branch") else ""
-    kept = (f' The untouched simulator recording was {original["width"]} × {original["height"]}, '
+    kept = (f' The untouched simulator recording was {escape(str(original["width"]))} × {escape(str(original["height"]))}, '
             f'{original["duration_seconds"]:.3f} seconds, {original["bytes"]:,} bytes.' if isinstance(original, dict) else "")
     return f'''<p>This recording and its {len(evidence["screenshots"])} checkpoint screenshots come from {run} of the wallet’s UI journeys{simulator}, paying on a private {escape(str(evidence.get("network") or "regtest"))} node.</p>
 <p>Source: <a href="{escape(commit_url(evidence))}"><code>{source}</code></a>{branch}. Every test passed, {evidence["test_seconds"]:.3f} seconds in all:</p>
@@ -490,6 +490,7 @@ def recording_page(root, evidence_v2=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if generated pages are stale")
+    parser.add_argument("--local-review", action="store_true", help="link to the locally served Census and Compare reskins")
     parser.add_argument("--root", type=Path, default=ROOT, help="repository or staging root")
     args = parser.parse_args()
     manifest = load_manifest(args.root)
@@ -501,7 +502,21 @@ def main():
         media = ci_media(manifest, check_inventory(args.root, journeys))
         pages = {"index.html": homepage(journeys, cases, media),
                  "recording.html": recording_page(args.root, dict(manifest, poster=media["poster"]))}
+    if (args.root / "site/src/index.html").exists():
+        import runpy
+        # Keep the CI-backed journey gallery and its media refresh pipeline.
+        pages["journeys.html"] = pages.pop("index.html")
+        launch = runpy.run_path(str(args.root / "scripts/build-launch.py"))
+        pages = {name: launch["shared_shell"](args.root, html, name) for name, html in pages.items()}
+        pages.update(launch["render"](args.root, manifest))
+        # Maintained guide content stays in place; every page uses the shared shell.
+        for path in (args.root / "docs").rglob("*.html"):
+            name = str(path.relative_to(args.root / "docs"))
+            if name not in pages:
+                pages[name] = launch["shared_shell"](args.root, path.read_text(), name)
     for name, rendered in pages.items():
+        if args.local_review and (args.root / "site/src/index.html").exists():
+            rendered = launch["local_review_links"](rendered)
         output = args.root / "docs" / name
         if args.check:
             if not output.exists() or output.read_text() != rendered:

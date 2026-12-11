@@ -4,8 +4,8 @@
   scripts/fetch-journey-media [--repo winnowwallet/winnow-lean] [--branch main] [--workflow ci.yml]
                               [--run-id ID] [--out docs] [--strict]
 
-Finds the newest successful run of the wallet's workflow on the branch that still has a `journey-media`
-artifact (--run-id names one to try first), downloads it, and checks it before touching
+Finds the newest successful push or manual run of the wallet's workflow from that repository and branch
+that still has a `journey-media` artifact (--run-id names one to try first), downloads it, and checks it before touching
 docs/: a version 2 journey-provenance.json whose tests all passed and whose run is that run, every
 screenshot and the video present with the SHA-256 and byte count it names, nothing over 25 MiB. Then it
 writes docs/screenshots/<name>.png, docs/videos/wallet-journey.mp4 and docs/journey-provenance.json.
@@ -93,6 +93,12 @@ def usable_run(client, repo, run, branch, workflow):
         raise Unusable(f"run {run['id']} is {run.get('path')}, not {workflow}")
     if run.get("head_branch") != branch:
         raise Unusable(f"run {run['id']} is on {run.get('head_branch')}, not {branch}")
+    if run.get("event") not in ("push", "workflow_dispatch"):
+        raise Unusable(f"run {run['id']} is not a push or manual run")
+    source = run.get("head_repository")
+    if (not isinstance(source, dict) or not isinstance(source.get("full_name"), str)
+            or source["full_name"].lower() != repo.lower()):
+        raise Unusable(f"run {run['id']} is not from {repo}")
     if run.get("status") != "completed" or run.get("conclusion") != "success":
         raise Unusable(f"run {run['id']} is {run.get('status')}/{run.get('conclusion')}, not a success")
     listing = client.json(f"/repos/{repo}/actions/runs/{run['id']}/artifacts?name={ARTIFACT}&per_page=10")
