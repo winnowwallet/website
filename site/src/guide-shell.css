@@ -1,0 +1,20 @@
+/* Maintained guides inherit the system theme from site.css. */
+@media (prefers-color-scheme: dark) {
+  .global-header { color: var(--ink) }
+  .global-header .brand img, .global-footer .footer-brand img {
+    content: url('assets/logo/winnow-lockup-orange-paper.svg')
+  }
+  .global-header .download-link, .global-footer .footer-bottom { border-color: var(--rule-2) }
+  .site-menu .menu-panel, .global-footer {
+    background: var(--card);
+    border-color: var(--rule-2);
+    color: var(--ink)
+  }
+  .menu-panel a:hover, .menu-panel a:focus-visible, .menu-panel a[aria-current=page] {
+    background: var(--paper-2);
+    color: var(--seed)
+  }
+  .menu-panel a:after, .global-footer .footer-label, .global-footer .footer-bottom { color: var(--ink-2) }
+  .global-footer a:hover { color: var(--seed) }
+  .global-header :focus-visible, .global-footer :focus-visible { outline-color: var(--seed) }
+}

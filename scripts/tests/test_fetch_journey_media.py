@@ -48,7 +48,7 @@ def artifact_zip(run_id=7, sha=SHA, tamper=None, video=True, result="passed"):
 
 def run(run_id, branch="main", status="completed", conclusion="success", sha=SHA):
     return {"id": run_id, "head_branch": branch, "status": status, "conclusion": conclusion, "head_sha": sha,
-            "path": ".github/workflows/ci.yml", "event": "push"}
+            "path": ".github/workflows/ci.yml", "event": "push", "head_repository": {"full_name": REPO}}
 
 
 class FakeClient:
@@ -81,9 +81,9 @@ class FetchTests(unittest.TestCase):
         (self.docs / "videos").mkdir()
         (self.docs / fetch.VIDEO).write_bytes(b"committed recording")
 
-    def args(self, run_id=None, strict=False):
+    def args(self, run_id=None):
         return fetch.argparse.Namespace(repo=REPO, branch="main", workflow="ci.yml", run_id=run_id,
-                                        out=self.docs, strict=strict)
+                                        out=self.docs)
 
     def test_newest_successful_run_with_the_artifact_is_placed(self):
         client = FakeClient({9: run(9), 8: run(8, conclusion="failure"), 7: run(7)},
@@ -106,6 +106,49 @@ class FetchTests(unittest.TestCase):
                             {"https://api.github.com/artifacts/90/zip": artifact_zip(9)})
         evidence = fetch.fetch(client, self.args(run_id=5))
         self.assertTrue(evidence["run_url"].endswith("/runs/9"))
+
+    def test_official_push_and_manual_runs_are_usable(self):
+        for event in ("push", "workflow_dispatch"):
+            with self.subTest(event=event):
+                candidate = dict(run(7), event=event)
+                client = FakeClient({7: candidate}, {7: [artifact(70)]}, {})
+                self.assertEqual(fetch.usable_run(client, REPO, candidate, "main", "ci.yml"), artifact(70))
+
+    def test_unsupported_or_missing_events_are_rejected_before_listing_artifacts(self):
+        for event in ("pull_request", "pull_request_target", "workflow_run", None, ""):
+            with self.subTest(event=event):
+                candidate = dict(run(7), event=event)
+                client = FakeClient({7: candidate}, {7: [artifact(70)]}, {})
+                with self.assertRaises(fetch.Unusable):
+                    fetch.usable_run(client, REPO, candidate, "main", "ci.yml")
+                self.assertEqual(client.calls, [])
+
+    def test_foreign_or_missing_head_repositories_are_rejected_before_listing_artifacts(self):
+        for source in ({"full_name": "contributor/winnow"}, {}, None, REPO, [], {"full_name": 7}):
+            with self.subTest(source=source):
+                candidate = dict(run(7), head_repository=source)
+                client = FakeClient({7: candidate}, {7: [artifact(70)]}, {})
+                with self.assertRaises(fetch.Unusable):
+                    fetch.usable_run(client, REPO, candidate, "main", "ci.yml")
+                self.assertEqual(client.calls, [])
+
+    def test_a_fork_pr_named_main_is_skipped_for_an_older_official_run(self):
+        candidate = dict(run(9), event="pull_request", head_repository={"full_name": "contributor/winnow"})
+        client = FakeClient({9: candidate, 7: run(7)}, {9: [artifact(90)], 7: [artifact(70)]},
+                            {"https://api.github.com/artifacts/90/zip": artifact_zip(9),
+                             "https://api.github.com/artifacts/70/zip": artifact_zip(7)})
+        evidence = fetch.fetch(client, self.args())
+        self.assertTrue(evidence["run_url"].endswith("/runs/7"))
+        self.assertFalse(any("/runs/9/artifacts" in path for path in client.calls))
+
+    def test_a_named_untrusted_run_falls_back_to_an_official_run(self):
+        candidate = dict(run(9), head_repository={"full_name": "contributor/winnow"})
+        client = FakeClient({9: candidate, 7: run(7)}, {9: [artifact(90)], 7: [artifact(70)]},
+                            {"https://api.github.com/artifacts/90/zip": artifact_zip(9),
+                             "https://api.github.com/artifacts/70/zip": artifact_zip(7)})
+        evidence = fetch.fetch(client, self.args(run_id=9))
+        self.assertTrue(evidence["run_url"].endswith("/runs/7"))
+        self.assertFalse(any("/runs/9/artifacts" in path for path in client.calls))
 
     def test_no_usable_run_is_unusable(self):
         client = FakeClient({9: run(9)}, {9: []}, {})
@@ -148,14 +191,12 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(sorted(files), [fetch.MANIFEST, "screenshots/01-onboarding.png",
                                          "screenshots/04-home-funded.png", fetch.VIDEO])
 
-    def test_failure_keeps_the_committed_media_and_exits_0_unless_strict(self):
+    def test_failure_exits_1_and_places_nothing(self):
         failing = mock.Mock(side_effect=fetch.urllib.error.URLError("offline"))
         with mock.patch.object(fetch, "fetch", failing), \
                 mock.patch.object(fetch.sys, "stderr", io.StringIO()) as stderr:
-            self.assertEqual(fetch.main(["--out", str(self.docs)]), 0)
-            self.assertIn("keeping the committed media", stderr.getvalue())
-            self.assertEqual(fetch.main(["--out", str(self.docs), "--strict"]), 1)
-        self.assertEqual((self.docs / fetch.VIDEO).read_bytes(), b"committed recording")
+            self.assertEqual(fetch.main(["--out", str(self.docs)]), 1)
+            self.assertIn("no journey media", stderr.getvalue())
         self.assertFalse((self.docs / fetch.MANIFEST).exists())
 
     def test_an_empty_run_id_means_none(self):

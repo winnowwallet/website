@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the homepage and the focused app journey recording page.
+"""Generate the site's pages.
 
-The journey media come from one of two places. When docs/journey-provenance.json is a version 2 manifest
-(the wallet CI's journey-media artifact, placed by scripts/fetch-journey-media), the gallery, hero, sizes and
-recording provenance come from it: its screenshots in order, captioned from docs/journeys.json. Otherwise
-the pages describe the committed reference media, validated against the pinned Swift UI tests in upstream/.
+The homepage, the journey gallery (journeys.html) and the recording page show the journey media, and are not
+committed. The media come only from the wallet CI's journey-media artifact, which scripts/fetch-journey-media
+places under docs/ with its manifest, docs/journey-provenance.json. Without it those pages cannot be built,
+and --check checks the other ones.
 """
 import argparse
 import hashlib
@@ -15,38 +15,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TEST_PATH = "UITests/WinnowAppUITests.swift"
-SOURCE = "https://github.com/winnowwallet/winnow/blob/7751cfd30f5e1b108fcfe322db38b76948a0bb1d/"
 VIDEO_PATH = "videos/wallet-journey.mp4"
-# The recorded journey's checkpoints, in the order the run tells its story.
-# load_journeys refuses any name here that the UI journey does not capture, so
-# the homepage cannot show a screen no test produced.
-ACTS = [
-    ("An ordinary payment", [
-        ("01-onboarding", "Create a wallet"),
-        ("03-receive", "Show a receive address"),
-        ("56-home-beginner", "The coins arrive"),
-        ("06-send-review", "Check address, fee, total"),
-        ("08-send-confirmed", "Confirmed on Bitcoin"),
-        ("09-home-after-send", "History keeps the receipt"),
-    ]),
-    ("Two keys, both sign", [
-        ("35-extra-device-policy", "Both keys required"),
-        ("36-extra-device-review", "Review the payment"),
-        ("37-extra-device-waiting", "Waiting for the second key"),
-        ("39-extra-device-sent", "Both signed, sent"),
-        ("40-extra-device-confirmed", "Confirmed"),
-    ]),
-    ("Two of three", [
-        ("26-savings-share", "Share with the other signers"),
-        ("27-savings-funded", "The account is funded"),
-        ("14-approval-waiting", "One signature so far"),
-        ("15-approval-sent", "Two sign, it sends"),
-        ("28-savings-confirmed", "Confirmed"),
-    ]),
-]
-SHOT_WIDTH, SHOT_HEIGHT = 1206, 2622
 MANIFEST = "docs/journey-provenance.json"
+MEDIA_PAGES = ("index.html", "journeys.html", "recording.html")
 # The repository whose CI makes a version 2 manifest: the Lean app's. A manifest without a run URL links its commit here.
 WALLET = "https://github.com/winnowwallet/winnow-lean"
 # Gallery headings for the CI journeys' tests; a test not named here gets its name in words.
@@ -66,15 +37,11 @@ TEST_HEADINGS = {
     "testAccountFollowsDevices": "Accounts and paired Ledgers that follow your devices",
     "testTwoWalletsOneDevice": "Multiple profiles on one device, with global sync",
 }
-# The hero's three modes with CI media: the first of each mode's screenshots the manifest has. Without one,
-# that mode keeps its committed reference screenshot and words.
-CI_MODES = {
-    "everyday": (["07-home-after-send", "04-home-funded"], {}),
-    "both": (["22-ledger-confirmed", "21-ledger-signed"], {
-        "caption": "Your phone and a Ledger", "heading": "Two keys. Both sign.",
-        "description": "Your phone and a Ledger both approve each payment.",
-        "technical": "2-of-2 · 2 signatures"}),
-    "shared": (["13-multisig-sent", "11-multisig-funded"], {}),
+# The gallery hero's three modes: each shows the first of these screenshots the manifest has.
+MODE_SHOTS = {
+    "everyday": ["05-home-after-send", "02-home-funded"],
+    "both": ["34-ledger-confirmed", "33-ledger-signed"],
+    "shared": ["21-multisig-funded"],
 }
 
 
@@ -96,13 +63,13 @@ def positive(value):
 
 
 def load_manifest(root):
-    """The version 2 CI manifest, validated against the files it names; None for the reference media."""
+    """The version 2 CI manifest, validated against the files it names; None if no media were fetched."""
     path = root / MANIFEST
     if not path.is_file():
         return None
     evidence = json.loads(path.read_text())
     if not isinstance(evidence, dict) or evidence.get("version") != 2:
-        return None
+        raise ValueError("journey manifest: not version 2")
     if not re.fullmatch(r"[0-9a-f]{40}", str(evidence.get("source_sha"))):
         raise ValueError("journey manifest: invalid source commit")
     run_url = evidence.get("run_url")
@@ -148,9 +115,10 @@ def load_manifest(root):
     return evidence
 
 
-def check_inventory(root, journeys):
-    """The checks every build makes of docs/journeys.json, with or without the pinned UI tests."""
-    seen, ids, captions = set(), set(), {}
+def load_journeys(root):
+    """docs/journeys.json, checked, and its screenshot captions by name."""
+    journeys = json.loads((root / "docs/journeys.json").read_text())
+    ids, captions = set(), {}
     for journey in journeys:
         identity = journey["id"]
         if not re.fullmatch(r"[a-z][a-z0-9-]*", identity) or identity in ids:
@@ -167,54 +135,8 @@ def check_inventory(root, journeys):
             if name in captions:
                 raise ValueError(f"{identity}: screenshot {name} is already captioned")
             captions[name] = caption
-    return captions
+    return journeys, captions
 
-
-def load_journeys(root, manifest=None):
-    journeys = json.loads((root / "docs/journeys.json").read_text())
-    check_inventory(root, journeys)
-    if manifest is not None:
-        # the CI journeys are not the pinned Swift tests: the manifest's results stand in for upstream/
-        return journeys, {test["name"]: test for test in manifest["tests"]}
-    source = (root / "upstream" / TEST_PATH).read_text()
-    matches = list(re.finditer(r"^    func (test\d+\w+)\(", source, re.M))
-    cases = {}
-    for index, match in enumerate(matches):
-        name = match.group(1)
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
-        cases[name] = (source.count("\n", 0, match.start()) + 1, source[match.start():end])
-    seen = set()
-    for journey in journeys:
-        identity = journey["id"]
-        for test in journey["tests"]:
-            if test not in cases:
-                raise ValueError(f"{identity}: missing app test {test}")
-            seen.add(test)
-        if image := journey.get("image"):
-            if not re.fullmatch(r"[a-z0-9-]+", image):
-                raise ValueError(f"{identity}: invalid screenshot name")
-            if not (root / f"docs/screenshots/{image}.png").is_file():
-                raise ValueError(f"{identity}: missing screenshot {image}")
-            if not any(f'"{image}", testCase: self' in cases[test][1] for test in journey["tests"]):
-                raise ValueError(f"{identity}: screenshot was not captured by its app tests")
-    if unowned := set(cases) - seen:
-        raise ValueError("app tests need a documented journey: " + ", ".join(sorted(unowned)))
-    captured = set()
-    for swift in sorted((root / "upstream/UITests").glob("*.swift")):
-        captured.update(re.findall(r'Screenshots\.capture\(app, "([a-z0-9-]+)", testCase: self\)',
-                                   swift.read_text()))
-    listed = {name for _, shots in ACTS for name, _ in shots}
-    if unproven := listed - captured:
-        raise ValueError("checkpoint is not captured by the journey: " + ", ".join(sorted(unproven)))
-    for name in sorted(listed):
-        if not (root / f"docs/screenshots/{name}.png").is_file():
-            raise ValueError(f"missing checkpoint screenshot: {name}.png")
-    video = root / "docs" / VIDEO_PATH
-    if not video.is_file():
-        raise ValueError(f"missing journey video: {VIDEO_PATH}")
-    if unresolved(video):
-        raise ValueError("journey video is an unresolved LFS pointer")
-    return journeys, cases
 
 def escape(value):
     return html.escape(value, quote=True)
@@ -229,11 +151,6 @@ def words(identifier):
 def test_words(name):
     text = re.sub(r"(?<!^)(?=[A-Z])", " ", re.sub(r"^test\d*", "", name)).lower().strip()
     return (text[:1].upper() + text[1:]) or name
-
-
-def reference_acts():
-    return [(heading, [(name, caption, SHOT_WIDTH, SHOT_HEIGHT) for name, caption in shots])
-            for heading, shots in ACTS]
 
 
 def ci_acts(manifest, captions):
@@ -264,38 +181,24 @@ def recorded_run(acts):
 <div class="gallery-content">{"".join(acts)}</div></details>'''
 
 
-REFERENCE_MODES = [
-    ("everyday", "Everyday", "You approve", "56-home-beginner", "Your everyday wallet", "One key. One decision.", "Receive, review, send. All from your phone.", "1 key · 1 signature", 1, 1),
-    ("both", "Both keys", "2 of 2", "40-extra-device-confirmed", "Two keys, both required", "Two keys. Both sign.", "Your phone and a Ledger both approve each payment.", "2-of-2 · 2 signatures", 2, 2),
-    ("shared", "Any two", "2 of 3", "28-savings-confirmed", "Any two of three", "Two approve. One can be away.", "Any two of three signers can approve a payment. Add a recovery path that opens after a delay.", "2-of-3 · 2 signatures", 3, 2),
+MODES = [
+    ("everyday", "Everyday", "You approve", "Your everyday wallet", "One key. One decision.", "Receive, review, send. All from your phone.", "1 key · 1 signature", 1, 1),
+    ("both", "Both keys", "2 of 2", "Your phone and a Ledger", "Two keys. Both sign.", "Your phone and a Ledger both approve each payment.", "2-of-2 · 2 signatures", 2, 2),
+    ("shared", "Any two", "2 of 3", "Any two of three", "Two approve. One can be away.", "Any two of three signers can approve a payment. Add a recovery path that opens after a delay.", "2-of-3 · 2 signatures", 3, 2),
 ]
-FIELDS = ("key", "name", "rule", "shot", "caption", "heading", "description", "technical", "keys", "needed")
-
-
-def reference_media():
-    """What the homepage says about the committed reference recording."""
-    return {"modes": [dict(zip(FIELDS, mode), width=SHOT_WIDTH, height=SHOT_HEIGHT) for mode in REFERENCE_MODES],
-            "acts": reference_acts(), "poster": "56-home-beginner", "network": "SIGNET",
-            "path_label": "Recorded with the earlier Swift app: an ordinary send, a two-key send, then a 2-of-3 send",
-            "note": "Real payments on private signet, recorded with the earlier Swift app.",
-            "video_label": "Ordinary, two-key and 2-of-3 payments in the earlier Swift app",
-            "dialog_note": "Private signet · earlier Swift app", "run": None}
+FIELDS = ("key", "name", "rule", "caption", "heading", "description", "technical", "keys", "needed")
 
 
 def ci_media(manifest, captions):
     """What the homepage says about a CI run's media: its screenshots, sizes and network."""
     sizes = {shot["name"]: (shot["width"], shot["height"]) for shot in manifest["screenshots"]}
     modes = []
-    for mode in REFERENCE_MODES:
-        mode = dict(zip(FIELDS, mode), width=SHOT_WIDTH, height=SHOT_HEIGHT)
-        candidates, words_for_ci = CI_MODES[mode["key"]]
-        shot = next((name for name in candidates if name in sizes), None)
+    for mode in MODES:
+        mode = dict(zip(FIELDS, mode))
+        shot = next((name for name in MODE_SHOTS[mode["key"]] if name in sizes), None)
         if shot is None:
-            print(f"homepage: no CI screenshot for {mode['key']} ({', '.join(candidates)}); "
-                  f"keeping {mode['shot']}", file=sys.stderr)
-        else:
-            mode.update(words_for_ci, shot=shot, width=sizes[shot][0], height=sizes[shot][1])
-        modes.append(mode)
+            raise ValueError(f"gallery: the run has none of {', '.join(MODE_SHOTS[mode['key']])}; update MODE_SHOTS")
+        modes.append(dict(mode, shot=shot, width=sizes[shot][0], height=sizes[shot][1]))
     network = str(manifest.get("network") or "regtest")
     return {"modes": modes, "acts": ci_acts(manifest, captions), "poster": modes[0]["shot"],
             "network": network.upper(),
@@ -371,13 +274,13 @@ def lean_section():
 </section>'''
 
 
-def homepage(journeys, cases, media=None):
-    media = media or reference_media()
+def homepage(media, canonical="https://winnowwallet.com/"):
     title = "Winnow — Bitcoin, on your terms"
     intro = "A Bitcoin wallet for iPhone and iPad. Pay from your phone, add a Ledger as a second key, or share a wallet with a way back after a delay."
     choices, policies, screens = [], [], []
     for index, mode in enumerate(media["modes"]):
-        key, name, rule, shot, caption, heading, description, technical, keys, needed = (mode[field] for field in FIELDS)
+        key, name, rule, caption, heading, description, technical, keys, needed = (mode[field] for field in FIELDS)
+        shot = mode["shot"]
         choices.append(f'''<label class="mode-choice"><input type="radio" name="wallet-mode" id="mode-{key}" value="{key}" aria-controls="policy-{key} screen-{key}"{' checked' if index == 0 else ''}>
 <span><b>{name}</b><small>{rule}</small></span></label>''')
         dots = ''.join(f'<i class="key-dot{" absent" if n >= needed else ""}">{"✓" if n < needed else "–"}</i>' for n in range(keys))
@@ -392,7 +295,7 @@ def homepage(journeys, cases, media=None):
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(intro)}">
-<link rel="canonical" href="https://winnowwallet.com/">
+<link rel="canonical" href="{escape(canonical)}">
 <meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(intro)}">
 <meta property="og:type" content="website"><meta property="og:image" content="https://winnowwallet.com/og.png">
 <link rel="stylesheet" href="home.css"><script src="home.js" defer></script>
@@ -409,7 +312,7 @@ def homepage(journeys, cases, media=None):
 <p class="availability"><a href="{LEAN}">Open source</a> <span>·</span> MIT <span>·</span> <a href="https://testflight.apple.com/join/83djpNE7">TestFlight</a> <span>·</span> iPhone, iPad and Apple silicon Mac</p>
 <fieldset class="mode-picker"><legend>Choose who signs</legend><div class="mode-options">{"".join(choices)}</div></fieldset>
 <div class="policies" aria-live="polite">{"".join(policies)}</div></div>
-<div class="product-stage"><div class="stage-heading"><span>THE ACTUAL APP</span><span class="stage-dot" aria-hidden="true"></span><span>RECORDED {"BY CI " if media["run"] else ""}ON {media["network"]}</span></div>
+<div class="product-stage"><div class="stage-heading"><span>THE ACTUAL APP</span><span class="stage-dot" aria-hidden="true"></span><span>RECORDED {"BY CI " if media["run"] else ""}ON {escape(media["network"])}</span></div>
 <div class="wallet-screens">{"".join(screens)}</div>
 <a class="stage-link" href="/recording" data-watch><span class="play-icon" aria-hidden="true">▶</span> See the full journey <span aria-hidden="true">↗</span></a></div>
 </section>
@@ -446,34 +349,19 @@ def ci_details(evidence):
                     for test in evidence["tests"])
     source = escape(evidence["source_sha"])
     branch = f' on <code>{escape(evidence["branch"])}</code>' if evidence.get("branch") else ""
-    kept = (f' The untouched simulator recording was {original["width"]} × {original["height"]}, '
+    kept = (f' The untouched simulator recording was {escape(str(original["width"]))} × {escape(str(original["height"]))}, '
             f'{original["duration_seconds"]:.3f} seconds, {original["bytes"]:,} bytes.' if isinstance(original, dict) else "")
     return f'''<p>This recording and its {len(evidence["screenshots"])} checkpoint screenshots come from {run} of the wallet’s UI journeys{simulator}, paying on a private {escape(str(evidence.get("network") or "regtest"))} node.</p>
 <p>Source: <a href="{escape(commit_url(evidence))}"><code>{source}</code></a>{branch}. Every test passed, {evidence["test_seconds"]:.3f} seconds in all:</p>
 <ul>{tests}</ul>
 <p>The browser copy is H.264, {video["width"]} × {video["height"]}, {video["duration_seconds"]:.3f} seconds, {video["bytes"]:,} bytes.{kept}</p>
 <p><a href="/journey-provenance.json">Media checksums and the run’s details</a>. The tests’ assertions establish success; the video illustrates the flow.</p>
-<p>The site takes these media from the wallet’s newest successful run on each build. Other guide illustrations retain their <a href="{SOURCE}docs/screenshots/README.md">historical provenance</a>.</p>'''
+<p>The site takes these media from the wallet’s newest successful run on each build.</p>'''
 
 
-def recording_page(root, evidence_v2=None):
-    manifest = root / "docs/journey-provenance.json"
-    poster, label = "56-home-beginner", "Ordinary and multisig payments in Winnow"
-    if evidence_v2 is not None:
-        details = ci_details(evidence_v2)
-        poster, label = evidence_v2.get("poster", poster), "The wallet’s UI journeys in Winnow"
-    elif manifest.exists():
-        evidence = json.loads(manifest.read_text())
-        source = escape(evidence["source_sha"])
-        video = evidence["video"]
-        details = f'''<p>This recording and its {len(evidence["screenshots"])} checkpoint screenshots come from <a href="{escape(evidence["run_url"])}">this successful CI run</a>.</p>
-<p>Test: <code>{escape(evidence["test"])}</code>, {evidence["test_seconds"]:.3f} seconds. Source: <a href="{SOURCE.replace('/blob/main/', '/commit/')}{source}"><code>{source}</code></a>.</p>
-<p>The full host recording is retained without cuts or speed changes. The browser copy is H.264, {video["width"]} × {video["height"]}, {video["duration_seconds"]:.3f} seconds, {video["bytes"]:,} bytes.</p>
-<p><a href="/journey-provenance.json">Media checksums and original recording details</a>. The run’s app artifact contains the original recording, log, and result bundle. Those assertions establish success; the video illustrates the flow.</p>
-<p>A website-only build can reuse this recording. Its source and run above remain the ones that produced the media. Other guide illustrations retain their <a href="{SOURCE}docs/screenshots/README.md">historical provenance</a>.</p>'''
-    else:
-        details = f'''<p>This is the reviewed repository reference recording, retained when a build has no fresh or cached journey media. It does not claim a new integration run.</p>
-<p>Read its <a href="{SOURCE}docs/videos/README.md">recording provenance</a> and <a href="{SOURCE}docs/screenshots/README.md">screenshot provenance</a> for the tested source, date, and result.</p>'''
+def recording_page(evidence, poster):
+    details = ci_details(evidence)
+    label = "The wallet’s UI journeys in Winnow"
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wallet journey — Winnow</title><link rel="stylesheet" href="/site.css">
@@ -490,27 +378,42 @@ def recording_page(root, evidence_v2=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if generated pages are stale")
+    parser.add_argument("--local-review", action="store_true", help="link to the locally served Census and Compare reskins")
     parser.add_argument("--root", type=Path, default=ROOT, help="repository or staging root")
     args = parser.parse_args()
     manifest = load_manifest(args.root)
-    journeys, cases = load_journeys(args.root, manifest)
-    if manifest is None:
-        media = reference_media()
-        pages = {"index.html": homepage(journeys, cases, media), "recording.html": recording_page(args.root)}
-    else:
-        media = ci_media(manifest, check_inventory(args.root, journeys))
-        pages = {"index.html": homepage(journeys, cases, media),
-                 "recording.html": recording_page(args.root, dict(manifest, poster=media["poster"]))}
+    if manifest is None and not args.check:
+        raise SystemExit("No journey media: run scripts/fetch-journey-media first (it needs GITHUB_TOKEN)")
+    journeys, captions = load_journeys(args.root)
+    launch_site = (args.root / "site/src/index.html").exists()
+    gallery = "journeys.html" if launch_site else "index.html"
+    canonical = "https://winnowwallet.com/journeys" if launch_site else "https://winnowwallet.com/"
+    pages, media = {}, None
+    if manifest:
+        media = ci_media(manifest, captions)
+        pages = {gallery: homepage(media, canonical), "recording.html": recording_page(manifest, media["poster"])}
+    if launch_site:
+        import runpy
+        launch = runpy.run_path(str(args.root / "scripts/build-launch.py"))
+        pages = {name: launch["shared_shell"](args.root, html, name) for name, html in pages.items()}
+        pages.update(launch["render"](args.root, manifest, media))
+        # Maintained guide content stays in place; every page uses the shared shell.
+        for path in (args.root / "docs").rglob("*.html"):
+            name = str(path.relative_to(args.root / "docs"))
+            if name not in pages and (manifest or name not in MEDIA_PAGES):
+                pages[name] = launch["shared_shell"](args.root, path.read_text(), name)
     for name, rendered in pages.items():
+        if args.local_review and (args.root / "site/src/index.html").exists():
+            rendered = launch["local_review_links"](rendered)
         output = args.root / "docs" / name
         if args.check:
             if not output.exists() or output.read_text() != rendered:
                 raise SystemExit(f"{name} is stale; run scripts/build-site")
         else:
             output.write_text(rendered)
-    source = (f"CI journey media from {manifest.get('run_url') or 'a local run'}" if manifest
-              else "the committed reference media")
-    print(f"Documented features: {len(journeys)}; UI test scenarios: {len(cases)}; {source}")
+    print(f"Documented features: {len(journeys)}; " + (
+        f"journey media from {manifest.get('run_url') or 'a local run'}" if manifest
+        else "no journey media, so the homepage, gallery and recording page were not checked"))
 
 if __name__ == "__main__":
     main()

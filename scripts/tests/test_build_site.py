@@ -1,4 +1,6 @@
 import hashlib
+import html
+from html.parser import HTMLParser
 import importlib.machinery
 import importlib.util
 import json
@@ -13,144 +15,30 @@ spec = importlib.util.spec_from_loader(loader.name, loader)
 site = importlib.util.module_from_spec(spec)
 loader.exec_module(site)
 
-class JourneyOwnershipTests(unittest.TestCase):
+class JourneyInventoryTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        (self.root / "docs/videos").mkdir(parents=True)
-        (self.root / "docs/screenshots").mkdir(parents=True)
-        (self.root / "docs/screenshots/receive.png").write_bytes(b"image fixture")
-        (self.root / "upstream/UITests").mkdir(parents=True)
-        self.source = self.root / "upstream" / site.TEST_PATH
-        self.source.write_text("    func test01Receive() {}\n")
-        (self.root / "docs" / site.VIDEO_PATH).write_bytes(b"recording fixture")
-        # the homepage's checkpoints must exist and be captured by the journey
-        self.checkpoints = [name for _, shots in site.ACTS for name, _ in shots]
-        for name in self.checkpoints:
-            (self.root / f"docs/screenshots/{name}.png").write_bytes(b"image fixture")
-        (self.root / "upstream/UITests/Checkpoints.swift").write_text("extension WinnowAppUITests {\n" + "".join(
-            f'        Screenshots.capture(app, "{name}", testCase: self)\n' for name in self.checkpoints) + "}\n")
+        (self.root / "docs").mkdir()
         self.journeys = [{"id": "receive", "section": "everyday", "tests": ["test01Receive"]}]
-        self.save()
 
-    def save(self):
+    def load(self):
         (self.root / "docs/journeys.json").write_text(json.dumps(self.journeys))
-
-    def test_real_scenario_and_recording_are_accepted(self):
-        journeys, cases = site.load_journeys(self.root)
-        self.assertEqual(len(journeys), 1)
-        self.assertEqual(set(cases), {"test01Receive"})
-
-    def test_removed_test_cannot_keep_supporting_a_claim(self):
-        self.source.write_text("")
-        with self.assertRaisesRegex(ValueError, "missing app test"):
-            site.load_journeys(self.root)
-
-    def test_new_scenario_needs_a_documented_purpose(self):
-        self.source.write_text(self.source.read_text() + "    func test02Undocumented() {}\n")
-        with self.assertRaisesRegex(ValueError, "need a documented journey"):
-            site.load_journeys(self.root)
-
-    def test_missing_recording_is_rejected(self):
-        (self.root / "docs" / site.VIDEO_PATH).unlink()
-        with self.assertRaisesRegex(ValueError, "missing journey video"):
-            site.load_journeys(self.root)
-
-    def test_unresolved_recording_is_rejected(self):
-        (self.root / "docs" / site.VIDEO_PATH).write_bytes(
-            b"version https://git-lfs.github.com/spec/v1\n")
-        with self.assertRaisesRegex(ValueError, "unresolved LFS pointer"):
-            site.load_journeys(self.root)
-
-    def test_inventory_can_include_features_without_ui_coverage(self):
-        guide = {"id": "savings", "section": "everyday", "tests": [],
-                 "title": "Shared savings", "description": "Choose co-owners.",
-                 "journey": ["Review the signing policy."]}
-        self.journeys.append(guide)
-        self.save()
-        journeys, _ = site.load_journeys(self.root)
-        self.assertEqual(len(journeys), 2)
-        self.assertEqual(journeys[1]["tests"], [])
-
-    def test_feature_guidance_cannot_claim_another_tests_screenshot(self):
-        self.journeys.append({"id": "savings", "section": "everyday",
-                              "tests": [], "image": "receive"})
-        self.save()
-        with self.assertRaisesRegex(ValueError, "not captured by its app tests"):
-            site.load_journeys(self.root)
-
-    def test_optional_screenshot_needs_its_owning_capture(self):
-        self.journeys[0]["image"] = "receive"
-        self.save()
-        with self.assertRaisesRegex(ValueError, "not captured by its app tests"):
-            site.load_journeys(self.root)
-        self.source.write_text('    func test01Receive() {\n'
-                               '        Screenshots.capture(app, "receive", testCase: self)\n'
-                               '    }\n')
-        journeys, _ = site.load_journeys(self.root)
-        self.assertEqual(journeys[0]["image"], "receive")
-        (self.root / "docs/screenshots/receive.png").unlink()
-        with self.assertRaisesRegex(ValueError, "missing screenshot"):
-            site.load_journeys(self.root)
-
-    def test_duplicate_journey_is_rejected(self):
-        self.journeys.append(dict(self.journeys[0]))
-        self.save()
-        with self.assertRaisesRegex(ValueError, "duplicate or invalid"):
-            site.load_journeys(self.root)
-
-    def documented_inventory(self):
-        """One fully documented journey with a test, and one guide without."""
-        self.journeys = [
-            {"id": "receive", "section": "everyday", "title": "Receive bitcoin",
-             "description": "Share an address.", "tests": ["test01Receive"],
-             "journey": ["Tap Receive.", "Read the address."],
-             "limitations": "Labels stay on this device."},
-            {"id": "fees", "section": "advanced", "title": "Replace a pending payment",
-             "description": "Bump the fee.", "journey": ["Choose Bump fee."],
-             "tests": [], "guide": "/vaults"},
-        ]
-        self.save()
-        (self.root / "docs/vaults.html").write_text("<p>the signing guide</p>")
         return site.load_journeys(self.root)
 
-    def test_homepage_modes_keep_the_complete_journey_available(self):
-        journeys, cases = self.documented_inventory()
-        homepage = site.homepage(journeys, cases)
-        recording = site.recording_page(self.root)
-        self.assertIn("Download for iPhone", homepage)
-        self.assertIn("TestFlight", homepage)
-        for mode in ("everyday", "both", "shared"):
-            self.assertIn(f'id="mode-{mode}"', homepage)
-            self.assertIn(f'aria-controls="policy-{mode} screen-{mode}"', homepage)
-            self.assertIn(f'id="policy-{mode}"', homepage)
-            self.assertIn(f'id="screen-{mode}"', homepage)
-        self.assertIn('href="/recording" data-watch', homepage)
-        self.assertIn('<video controls playsinline preload="none"', homepage)
-        self.assertNotIn("autoplay", homepage)
-        self.assertNotIn('href="/advanced', homepage)
-        self.assertNotIn('href="/testing', homepage)
-        self.assertEqual(recording.count("<video "), 1)
-        self.assertIn(f'<source src="/{site.VIDEO_PATH}" type="video/mp4">', recording)
-        self.assertNotIn("autoplay", recording)
-        gallery = homepage.split('id="screens"', 1)[1].split('</details>', 1)[0]
-        shown = re.findall(r'<img src="screenshots/([a-z0-9-]+)\.png"', gallery)
-        self.assertEqual(shown, self.checkpoints)
-        hero = homepage.split('class="wallet-screens"', 1)[1].split('</section>', 1)[0]
-        featured = re.findall(r'<img src="screenshots/([a-z0-9-]+)\.png"', hero)
-        self.assertEqual(len(featured), 3)
-        self.assertTrue(set(featured).issubset(self.checkpoints))
+    def test_duplicate_journey_is_rejected(self):
+        self.load()
+        self.journeys.append(dict(self.journeys[0]))
+        with self.assertRaisesRegex(ValueError, "duplicate or invalid"):
+            self.load()
 
-    def test_homepage_cannot_show_a_screen_the_journey_never_captured(self):
-        (self.root / "upstream/UITests/Checkpoints.swift").write_text("")
-        with self.assertRaisesRegex(ValueError, "not captured by the journey"):
-            site.load_journeys(self.root)
-
-    def test_missing_checkpoint_image_is_rejected(self):
-        (self.root / f"docs/screenshots/{self.checkpoints[0]}.png").unlink()
-        with self.assertRaisesRegex(ValueError, "missing checkpoint screenshot"):
-            site.load_journeys(self.root)
+    def test_a_guide_must_exist(self):
+        self.journeys[0]["guide"] = "/vaults"
+        with self.assertRaisesRegex(ValueError, "missing local guide"):
+            self.load()
+        (self.root / "docs/vaults.html").write_text("<p>the signing guide</p>")
+        self.load()
 
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
@@ -166,12 +54,11 @@ class CIMediaTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         (self.root / "docs/videos").mkdir(parents=True)
         (self.root / "docs/screenshots").mkdir(parents=True)
-        # no upstream/: the CI journeys stand on their own results
         self.shots = [("01-onboarding", "testCreateReceiveSendConfirm"),
-                      ("07-home-after-send", "testCreateReceiveSendConfirm"),
-                      ("13b-multisig-transactions", "testMultisigTwoOfThreeWithRecovery"),
-                      ("13-multisig-sent", "testMultisigTwoOfThreeWithRecovery"),
-                      ("22-ledger-confirmed", "testLedgerPairVerifySpend"),
+                      ("05-home-after-send", "testCreateReceiveSendConfirm"),
+                      ("24-multisig-transactions", "testMultisigTwoOfThreeWithRecovery"),
+                      ("21-multisig-funded", "testMultisigTwoOfThreeWithRecovery"),
+                      ("34-ledger-confirmed", "testLedgerPairVerifySpend"),
                       ("41-silent-confirmed", "testFutureJourney")]
         self.evidence = {
             "version": 2, "source_sha": SHA, "run_url": RUN, "branch": "main", "network": "regtest",
@@ -189,7 +76,7 @@ class CIMediaTests(unittest.TestCase):
         }
         self.journeys = [{"id": "send", "section": "everyday", "tests": ["test01CreateReceiveSendConfirm"],
                           "screenshots": {"01-onboarding": "Create a wallet",
-                                          "07-home-after-send": "History keeps the receipt"}}]
+                                          "05-home-after-send": "History keeps the receipt"}}]
         self.save()
 
     def media(self, relative, data, **entry):
@@ -202,10 +89,9 @@ class CIMediaTests(unittest.TestCase):
 
     def build(self):
         manifest = site.load_manifest(self.root)
-        journeys, cases = site.load_journeys(self.root, manifest)
-        media = site.ci_media(manifest, site.check_inventory(self.root, journeys))
-        return (site.homepage(journeys, cases, media),
-                site.recording_page(self.root, dict(manifest, poster=media["poster"])))
+        _, captions = site.load_journeys(self.root)
+        media = site.ci_media(manifest, captions)
+        return site.homepage(media), site.recording_page(manifest, media["poster"])
 
     def test_gallery_is_the_manifest_in_order_grouped_by_test(self):
         homepage, _ = self.build()
@@ -218,23 +104,59 @@ class CIMediaTests(unittest.TestCase):
         captions = re.findall(r"<figcaption>(.*?)</figcaption>", gallery)
         # journeys.json captions, else the name in words
         self.assertEqual(captions, ["Create a wallet", "History keeps the receipt", "Multisig transactions",
-                                    "Multisig sent", "Ledger confirmed", "Silent confirmed"])
+                                    "Multisig funded", "Ledger confirmed", "Silent confirmed"])
         self.assertIn('width="1179" height="2556"', gallery)
-        self.assertNotIn(f'width="{site.SHOT_WIDTH}"', gallery)
         self.assertIn("Explore all 6 screens", gallery)
 
     def test_hero_and_poster_come_from_the_manifest(self):
         homepage, recording = self.build()
         hero = homepage.split('class="wallet-screens"', 1)[1].split('</section>', 1)[0]
         self.assertEqual(re.findall(r'<img src="screenshots/([a-z0-9-]+)\.png"', hero),
-                         ["07-home-after-send", "22-ledger-confirmed", "13-multisig-sent"])
+                         ["05-home-after-send", "34-ledger-confirmed", "21-multisig-funded"])
         self.assertNotIn("MuSig2", homepage)
         self.assertIn("2-of-2 · 2 signatures", homepage)
         self.assertIn("RECORDED BY CI ON REGTEST", homepage)
-        self.assertIn('poster="/screenshots/07-home-after-send.png"', homepage)
-        self.assertIn('poster="/screenshots/07-home-after-send.png"', recording)
+        self.assertIn('poster="/screenshots/05-home-after-send.png"', homepage)
+        self.assertIn('poster="/screenshots/05-home-after-send.png"', recording)
         for mode in ("everyday", "both", "shared"):
             self.assertIn(f'id="screen-{mode}"', homepage)
+
+    def assert_same_html_elements(self, before, after):
+        class Elements(HTMLParser):
+            def __init__(self, page):
+                super().__init__()
+                self.elements = []
+                self.feed(page)
+
+            def handle_starttag(self, tag, attrs):
+                self.elements.append((tag, attrs))
+
+        self.assertEqual(Elements(before).elements, Elements(after).elements)
+
+    def test_manifest_network_is_rendered_as_plain_text(self):
+        before = self.build()
+        marker = '<b data-probe="network">main & test</b>'
+        self.evidence["network"] = marker
+        self.save()
+        homepage, recording = self.build()
+        self.assertIn("RECORDED BY CI ON " + html.escape(marker.upper()), homepage)
+        self.assertIn(html.escape(marker), recording)
+        for original, rendered in zip(before, (homepage, recording)):
+            self.assert_same_html_elements(original, rendered)
+
+    def test_original_recording_dimensions_are_rendered_as_plain_text(self):
+        before = self.build()
+        for field in ("width", "height"):
+            with self.subTest(field=field):
+                original = self.evidence["original_video"][field]
+                marker = f'<b data-probe="{field}">123 & 456</b>'
+                self.evidence["original_video"][field] = marker
+                self.save()
+                homepage, recording = self.build()
+                self.assertIn(html.escape(marker), recording)
+                for previous, rendered in zip(before, (homepage, recording)):
+                    self.assert_same_html_elements(previous, rendered)
+                self.evidence["original_video"][field] = original
 
     def test_checked_section_is_the_run(self):
         homepage, _ = self.build()
@@ -257,19 +179,15 @@ class CIMediaTests(unittest.TestCase):
         for link in ("https://github.com/winnowwallet/winnow-lean", "https://leannative.com", "/architecture"):
             self.assertIn(f'href="{link}', lean)
 
-    def test_reference_media_have_no_run_section(self):
-        media = site.reference_media()
-        self.assertIsNone(media["run"])
-        self.assertEqual(site.checked_section(media["run"]), "")
+    def test_durations_are_said_in_minutes(self):
         self.assertEqual(site.duration(58.4), "58 s")
         self.assertEqual(site.duration(618.306), "10 min 18 s")
 
-    def test_a_mode_without_a_ci_screenshot_keeps_its_reference_screen(self):
-        self.evidence["screenshots"] = [s for s in self.evidence["screenshots"] if s["name"] != "22-ledger-confirmed"]
+    def test_a_mode_without_a_screenshot_stops_the_build(self):
+        self.evidence["screenshots"] = [s for s in self.evidence["screenshots"] if s["name"] != "34-ledger-confirmed"]
         self.save()
-        homepage, _ = self.build()
-        self.assertIn('src="screenshots/40-extra-device-confirmed.png"', homepage)
-        self.assertIn("2-of-2 · 2 signatures", homepage)
+        with self.assertRaisesRegex(ValueError, "the run has none of 34-ledger-confirmed"):
+            self.build()
 
     def test_recording_page_shows_the_run_tests_and_device(self):
         _, recording = self.build()
@@ -292,11 +210,11 @@ class CIMediaTests(unittest.TestCase):
             site.load_manifest(self.root)
 
     def test_a_missing_or_changed_file_is_rejected(self):
-        (self.root / "docs/screenshots/13-multisig-sent.png").write_bytes(b"\x89PNG\r\n\x1a\nother")
-        with self.assertRaisesRegex(ValueError, "13-multisig-sent.png does not match"):
+        (self.root / "docs/screenshots/21-multisig-funded.png").write_bytes(b"\x89PNG\r\n\x1a\nother")
+        with self.assertRaisesRegex(ValueError, "21-multisig-funded.png does not match"):
             site.load_manifest(self.root)
-        (self.root / "docs/screenshots/13-multisig-sent.png").unlink()
-        with self.assertRaisesRegex(ValueError, "missing screenshots/13-multisig-sent.png"):
+        (self.root / "docs/screenshots/21-multisig-funded.png").unlink()
+        with self.assertRaisesRegex(ValueError, "missing screenshots/21-multisig-funded.png"):
             site.load_manifest(self.root)
 
     def test_a_manifest_without_video_is_rejected(self):
@@ -323,11 +241,21 @@ class CIMediaTests(unittest.TestCase):
                               "screenshots": {"01-onboarding": "Again"}})
         self.save()
         with self.assertRaisesRegex(ValueError, "already captioned"):
-            site.load_journeys(self.root, site.load_manifest(self.root))
+            site.load_journeys(self.root)
 
-    def test_a_version_1_manifest_keeps_the_reference_path(self):
+    def test_another_manifest_version_is_rejected(self):
         (self.root / site.MANIFEST).write_text(json.dumps({"version": 1}))
-        self.assertIsNone(site.load_manifest(self.root))
+        with self.assertRaisesRegex(ValueError, "not version 2"):
+            site.load_manifest(self.root)
+
+    def test_without_media_only_check_runs(self):
+        (self.root / site.MANIFEST).unlink()
+        argv = ["build-site", "--root", str(self.root)]
+        with unittest.mock.patch("sys.argv", argv), self.assertRaisesRegex(SystemExit, "fetch-journey-media"):
+            site.main()
+        with unittest.mock.patch("sys.argv", argv + ["--check"]):
+            site.main()
+        self.assertFalse((self.root / "docs/index.html").exists())
 
     def test_main_check_detects_stale_pages(self):
         argv = ["build-site", "--root", str(self.root)]
@@ -359,8 +287,7 @@ class CIMediaTests(unittest.TestCase):
         ]
         for test_name in expected_tests:
             self.assertIn(test_name, site.TEST_HEADINGS)
-        journeys = json.loads((site.ROOT / "docs/journeys.json").read_text())
-        captions = site.check_inventory(site.ROOT, journeys)
+        journeys, captions = site.load_journeys(site.ROOT)
         self.assertNotIn("50-card-for-dana", captions)
         self.assertNotIn("51-card-payments-from-dana", captions)
         self.assertIn("50-fee-bump-review", captions)

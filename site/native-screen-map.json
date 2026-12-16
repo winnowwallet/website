@@ -1,0 +1,42 @@
+{
+  "home": {
+    "name": "02-home-funded",
+    "test": "testWalletPaymentsAndPrivacy",
+    "title": "Home"
+  },
+  "review": {
+    "name": "03-send-review",
+    "test": "testWalletPaymentsAndPrivacy",
+    "title": "Review payment"
+  },
+  "network": {
+    "name": "11-settings-census",
+    "test": "testWalletPaymentsAndPrivacy",
+    "title": "Peers and routing"
+  },
+  "backup": {
+    "name": "13-icloud-sheet",
+    "test": "testWalletPaymentsAndPrivacy",
+    "title": "iCloud backup"
+  },
+  "hardware": {
+    "name": "30-ledger-nearby",
+    "test": "testLedgerOnboardingSpendAndFirmware",
+    "title": "Ledger Nano X nearby"
+  },
+  "people": {
+    "name": "22-multisig-collect",
+    "test": "testMultisigAccountsAndRecovery",
+    "title": "Collect signatures"
+  },
+  "recovery": {
+    "name": "23-multisig-recovered",
+    "test": "testMultisigAccountsAndRecovery",
+    "title": "Payment using the recovery path"
+  },
+  "trustee": {
+    "name": "21-multisig-funded",
+    "test": "testMultisigAccountsAndRecovery",
+    "title": "Shared account receive address"
+  }
+}

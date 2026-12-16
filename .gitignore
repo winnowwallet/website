@@ -1,3 +1,11 @@
 __pycache__/
 *.pyc
 _site/
+docs/assets/fonts/
+# Built from the app's journey media, which scripts/fetch-journey-media downloads
+docs/index.html
+docs/journeys.html
+docs/recording.html
+docs/journey-provenance.json
+docs/screenshots/*.png
+docs/videos/

@@ -2,19 +2,18 @@
 """Take the wallet's newest UI-journey media from its CI into docs/, for this build only.
 
   scripts/fetch-journey-media [--repo winnowwallet/winnow-lean] [--branch main] [--workflow ci.yml]
-                              [--run-id ID] [--out docs] [--strict]
+                              [--run-id ID] [--out docs]
 
-Finds the newest successful run of the wallet's workflow on the branch that still has a `journey-media`
-artifact (--run-id names one to try first), downloads it, and checks it before touching
+Finds the newest successful push or manual run of the wallet's workflow from that repository and branch
+that still has a `journey-media` artifact (--run-id names one to try first), downloads it, and checks it before touching
 docs/: a version 2 journey-provenance.json whose tests all passed and whose run is that run, every
 screenshot and the video present with the SHA-256 and byte count it names, nothing over 25 MiB. Then it
 writes docs/screenshots/<name>.png, docs/videos/wallet-journey.mp4 and docs/journey-provenance.json.
 
-These are build outputs: CI overwrites the committed (Git LFS) media in its own workspace; never commit
-them. The wallet repository is public: its runs and artifacts are listed without a token, but GitHub only
+These are build outputs and are not committed; the site has no other copy of them. The wallet repository is public: its runs and artifacts are listed without a token, but GitHub only
 serves an artifact's zip to an authenticated request, so the download uses GITHUB_TOKEN (in Actions, the
 website workflow's own token); listings use it too when present, and go without it if it is refused. On
-any failure it says why, leaves the committed media alone and exits 0, unless --strict.
+any failure it says why and exits 1, so a deploy stops and the published site stays as it is.
 """
 import argparse
 import hashlib
@@ -93,6 +92,12 @@ def usable_run(client, repo, run, branch, workflow):
         raise Unusable(f"run {run['id']} is {run.get('path')}, not {workflow}")
     if run.get("head_branch") != branch:
         raise Unusable(f"run {run['id']} is on {run.get('head_branch')}, not {branch}")
+    if run.get("event") not in ("push", "workflow_dispatch"):
+        raise Unusable(f"run {run['id']} is not a push or manual run")
+    source = run.get("head_repository")
+    if (not isinstance(source, dict) or not isinstance(source.get("full_name"), str)
+            or source["full_name"].lower() != repo.lower()):
+        raise Unusable(f"run {run['id']} is not from {repo}")
     if run.get("status") != "completed" or run.get("conclusion") != "success":
         raise Unusable(f"run {run['id']} is {run.get('status')}/{run.get('conclusion')}, not a success")
     listing = client.json(f"/repos/{repo}/actions/runs/{run['id']}/artifacts?name={ARTIFACT}&per_page=10")
@@ -225,15 +230,14 @@ def main(argv=None):
     parser.add_argument("--run-id", type=lambda value: int(value) if value else None,
                         help="a run to try before the newest (empty: none)")
     parser.add_argument("--out", type=Path, default=ROOT / "docs", help="the site's docs directory")
-    parser.add_argument("--strict", action="store_true", help="exit 1 instead of keeping the committed media")
     args = parser.parse_args(argv)
     try:
         fetch(Client(os.environ.get("GITHUB_TOKEN") or None), args)
     except (Unusable, urllib.error.URLError, OSError, ValueError, KeyError, TimeoutError) as error:
         detail = f"HTTP {error.code} {error.reason}" if isinstance(error, urllib.error.HTTPError) else str(error)
-        prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") else ""
-        print(f"{prefix}fetch-journey-media: keeping the committed media: {detail}", file=sys.stderr)
-        return 1 if args.strict else 0
+        prefix = "::error::" if os.environ.get("GITHUB_ACTIONS") else ""
+        print(f"{prefix}fetch-journey-media: no journey media: {detail}", file=sys.stderr)
+        return 1
     return 0
 
 

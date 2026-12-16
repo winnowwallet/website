@@ -88,11 +88,9 @@ commit, device, each test's result and seconds, and each file's SHA-256).
 
 This site's `scripts/fetch-journey-media` downloads that artifact from the
 newest successful `ci.yml` run on winnow-lean's main, checks every file against
-the provenance file, and writes the media over the committed files in the CI
-workspace only. `scripts/build-site` then builds the homepage gallery and the
-[recording page](https://winnowwallet.com/recording) from it. When the fetch
-fails, the site publishes the committed reference media from the Swift app
-([screenshots](screenshots/README.md), [video](videos/README.md)) instead.
+the provenance file, and `scripts/build-site` builds the homepage, the journey
+gallery and the [recording page](https://winnowwallet.com/recording) from them.
+When the fetch fails, the site is not updated.
 
 The result bundle and logs are what establish a pass. The recording and
 screenshots show the run; they do not replace its assertions, and they are
